@@ -1,3 +1,5 @@
+import pytest
+
 from nir_plc.transport import (
     Fragment,
     MessageReassembler,
@@ -5,8 +7,6 @@ from nir_plc.transport import (
     encode_fragment,
     fragment_message,
 )
-
-import pytest
 
 
 def _wire_fragments(message_id: int, payload: bytes, chunk_size: int) -> list[bytes]:
