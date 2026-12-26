@@ -29,6 +29,7 @@ The first physical validation scenario is a 100 m household power-line path with
 - [Development roadmap](docs/DEVELOPMENT_PLAN.md)
 - [Development checklist](docs/DEVELOPMENT_CHECKLIST.md)
 - [Test and benchmark plan](docs/TEST_AND_BENCHMARK_PLAN.md)
+- [ADR 0001: Python software baseline and hardware-neutral PHY boundary](docs/adr/0001-python-software-baseline.md)
 
 ## Initial milestone sequence
 
@@ -40,6 +41,10 @@ The first physical validation scenario is a 100 m household power-line path with
 - M5: Integrated Home-100 prototype and independent repeatability validation.
 - M6: Scale-up feasibility study for longer wiring, branches, and multi-hop networks.
 
+## Current software baseline
+
+The initial branch contains CRC-protected framing, deterministic packet impairment simulation, bounded stop-and-wait and selective-repeat ARQ simulation, experimental GF(2) XOR fountain recovery, JSONL packet-outcome trace replay, and application-level metrics. These are software research primitives, not a physical PLC implementation.
+
 ## Status
 
-Research plan initialized. No optical-fiber-class performance has yet been demonstrated. All numerical targets in the roadmap are engineering gates to validate or revise with measured evidence.
+Research plan and first software baseline are in progress. No optical-fiber-class performance has yet been demonstrated. All numerical targets in the roadmap are engineering gates to validate or revise with measured evidence.
