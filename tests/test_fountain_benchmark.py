@@ -7,9 +7,7 @@ BLOCKS = (b"alpha", b"bravo", b"charl", b"delta")
 
 
 def test_clean_fountain_trial_recovers_systematic_generation() -> None:
-    result = run_fountain_trial(
-        BLOCKS, SimulatedChannel(seed=1), max_symbols=20, seed=9
-    )
+    result = run_fountain_trial(BLOCKS, SimulatedChannel(seed=1), max_symbols=20, seed=9)
     assert result.recovered
     assert result.recovered_blocks == BLOCKS
     assert result.transmitted_symbols == len(BLOCKS)
