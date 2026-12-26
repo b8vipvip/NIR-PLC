@@ -1,42 +1,47 @@
 # NIR-PLC Development Checklist
 
-Use this checklist in implementation issues and pull requests. Check an item only when code, tests, and evidence are committed.
+Use this checklist in implementation issues and pull requests. Check an item only when code, tests, and evidence are committed. CI is currently being repaired; checked implementation items do not imply that the full CI gate has passed.
 
 ## Repository and engineering foundation
 - [ ] Select language/runtime based on PLC SDK and performance constraints; record ADR.
-- [ ] Establish package layout and public module interfaces.
-- [ ] Add formatter, linter, static/type checks, unit-test runner, and CI workflow.
+- [x] Establish initial Python package layout and public module interfaces (provisional; hardware SDK review remains open).
+- [x] Add Ruff formatter/linter, pytest runner, and GitHub Actions CI workflow (latest CI pass still pending).
 - [ ] Add dependency pinning and reproducible build instructions.
 - [ ] Add configuration schema, versioning, and validation.
 - [ ] Add structured logging with secrets/data redaction.
 - [ ] Add benchmark result schema (JSON) and report renderer.
 
 ## Protocol core
-- [ ] Define versioned frame header and payload format.
+- [x] Define initial versioned frame header and payload format.
 - [ ] Define endpoint/session/generation identifiers and sequence number rules.
 - [ ] Implement MTU/fragmentation/reassembly and bounded buffers.
-- [ ] Implement CRC checks and duplicate/reorder handling.
+- [x] Implement frame CRC32 validation.
+- [ ] Implement duplicate/reorder handling.
 - [ ] Implement explicit delivery/deadline status and timeout semantics.
-- [ ] Add malformed-frame, boundary, fuzz, and property-based tests.
+- [x] Add malformed-frame and boundary unit tests.
+- [ ] Add fuzz and property-based tests.
 
 ## Reliability and coding
 - [ ] Define common FEC/reliability interface.
-- [ ] Implement selective ARQ baseline with bounded retries.
-- [ ] Prototype fountain-code encoder/decoder behind the interface.
-- [ ] Benchmark code rate, overhead, decode success, CPU, memory, and latency.
-- [ ] Add burst-loss and correlated-error test cases.
+- [x] Implement bounded stop-and-wait ARQ software baseline.
+- [x] Prototype experimental GF(2) XOR random-linear encoder/decoder (not RaptorQ and not production FEC).
+- [x] Add a finite-budget fountain recovery experiment over the packet impairment simulator.
+- [x] Add initial application goodput, delivery-ratio, and latency percentile calculations.
+- [ ] Benchmark code rate, overhead, decode success, CPU, memory, and latency across ARQ/FEC strategies.
+- [x] Add seeded burst-loss and corruption test cases.
 - [ ] Add adaptive redundancy from receiver feedback.
 - [ ] Add optional incremental redundancy/soft combining only when supported.
-- [ ] Prove that corrupted or incomplete payloads are never delivered.
+- [x] Test that corrupted frames are rejected and incomplete generations are not delivered.
 - [ ] Add checkpoint/resume and bounded recovery after endpoint restart.
 
 ## Simulator and trace replay
 - [ ] Define versioned channel trace format and metadata requirements.
-- [ ] Implement deterministic seeded loss/error channel.
-- [ ] Implement burst/impulsive noise and correlated-loss models.
-- [ ] Implement frequency-selective/time-varying channel abstraction.
+- [x] Implement deterministic seeded packet-level loss/corruption channel.
+- [x] Implement packet burst-loss model.
+- [ ] Implement measured impulsive-noise and correlated-loss trace models.
+- [ ] Implement frequency-selective/time-varying PLC channel abstraction.
 - [ ] Implement trace replay and deterministic regression fixtures.
-- [ ] Publish simulator assumptions and limitations.
+- [x] Document simulator assumptions and limitations in module documentation.
 
 ## PHY integration
 - [ ] Compare G.hn and HomePlug AV2-class development platforms.
