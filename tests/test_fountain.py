@@ -85,8 +85,12 @@ def test_decoder_checkpoint_restores_partial_rank_and_resumes_recovery() -> None
         lambda state: state.update(checkpoint_version=2),
         lambda state: state.update(unexpected=True),
         lambda state: state.update(source_count=True),
-        lambda state: state.update(basis=[{"pivot": 0, "coefficient_mask": 1, "payload_hex": "zz"}]),
-        lambda state: state.update(basis=[{"pivot": 0, "coefficient_mask": 1, "payload_hex": "00"}]),
+        lambda state: state.update(
+            basis=[{"pivot": 0, "coefficient_mask": 1, "payload_hex": "zz"}]
+        ),
+        lambda state: state.update(
+            basis=[{"pivot": 0, "coefficient_mask": 1, "payload_hex": "00"}]
+        ),
     ],
 )
 def test_decoder_checkpoint_rejects_malformed_or_unsupported_state(mutate) -> None:
