@@ -1,3 +1,5 @@
+import json
+
 import pytest
 
 from nir_plc.fountain import XorFountainDecoder, XorFountainEncoder, XorSymbol
@@ -64,7 +66,7 @@ def test_decoder_checkpoint_restores_partial_rank_and_resumes_recovery() -> None
     decoder = XorFountainDecoder(source_count=4, block_size=4)
     decoder.add(encoder.systematic_symbols()[0])
     decoder.add(encoder.systematic_symbols()[2])
-    checkpoint = decoder.checkpoint()
+    checkpoint = json.loads(json.dumps(decoder.checkpoint()))
 
     restored = XorFountainDecoder.from_checkpoint(checkpoint)
     assert restored.rank == 2
@@ -107,3 +109,16 @@ def test_decoder_checkpoint_rejects_duplicate_pivots_and_dependent_rows() -> Non
 
     with pytest.raises(ValueError, match="duplicate or invalid pivot"):
         XorFountainDecoder.from_checkpoint(state)
+
+
+
+def test_decoder_checkpoint_rejects_oversized_dimensions() -> None:
+    with pytest.raises(ValueError, match="dimensions exceed"):
+        XorFountainDecoder.from_checkpoint(
+            {
+                "checkpoint_version": 1,
+                "source_count": 65536,
+                "block_size": 1,
+                "basis": [],
+            }
+        )
