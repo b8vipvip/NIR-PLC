@@ -65,14 +65,20 @@ def test_seeded_fragment_permutations_and_duplicates_reassemble_exactly() -> Non
             max_fragments=2048,
         )
         completed = None
+        deliveries = 0
         for encoded in wire:
             if rng.random() < 0.25:
-                assert receiver.add(encoded) is None
+                duplicate_result = receiver.add(encoded)
+                if duplicate_result is not None:
+                    completed = duplicate_result
+                    deliveries += 1
             result = receiver.add(encoded)
             if result is not None:
                 completed = result
+                deliveries += 1
 
         assert completed == (message_id, payload), f"generated case {case}"
+        assert deliveries == 1, f"generated case {case} delivered more than once"
         assert receiver.buffered_bytes == 0
         assert receiver.inflight_messages == 0
         assert all(receiver.add(encoded) is None for encoded in wire)
