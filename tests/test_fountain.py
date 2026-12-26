@@ -59,7 +59,6 @@ def test_encoder_requires_equal_nonempty_blocks() -> None:
         XorFountainEncoder((b"a", b"bb"))
 
 
-
 def test_decoder_checkpoint_restores_partial_rank_and_resumes_recovery() -> None:
     blocks = (b"aaaa", b"bbbb", b"cccc", b"dddd")
     encoder = XorFountainEncoder(blocks, seed=71)
@@ -113,7 +112,6 @@ def test_decoder_checkpoint_rejects_duplicate_pivots_and_dependent_rows() -> Non
 
     with pytest.raises(ValueError, match="duplicate or invalid pivot"):
         XorFountainDecoder.from_checkpoint(state)
-
 
 
 def test_decoder_checkpoint_rejects_oversized_dimensions() -> None:
