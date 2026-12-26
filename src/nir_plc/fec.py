@@ -139,7 +139,6 @@ class XorFountainStrategy:
         return _XorDecoderAdapter(source_count=source_count, block_size=block_size)
 
 
-
 class SoftInformationDecoder(Protocol):
     """Optional decoder capability that consumes receiver soft information.
 
