@@ -1,12 +1,13 @@
 # NIR-PLC Development Checklist
 
-Use this checklist in implementation issues and pull requests. Check an item only when code, tests, and evidence are committed. CI is currently being repaired; checked implementation items do not imply that the full CI gate has passed.
+Use this checklist in implementation issues and pull requests. Check an item only when code, tests, and evidence are committed. CI is currently awaiting a fresh passing run; checked implementation items do not imply that the full CI gate has passed.
 
 ## Repository and engineering foundation
-- [ ] Select language/runtime based on PLC SDK and performance constraints; record ADR.
+- [x] Record provisional Python software-baseline and hardware-neutral PHY decision in ADR 0001.
 - [x] Establish initial Python package layout and public module interfaces (provisional; hardware SDK review remains open).
 - [x] Add Ruff formatter/linter, pytest runner, and GitHub Actions CI workflow (latest CI pass still pending).
-- [ ] Add dependency pinning and reproducible build instructions.
+- [x] Pin pytest and Ruff development-tool versions.
+- [ ] Add full reproducible lockfile/build provenance.
 - [ ] Add configuration schema, versioning, and validation.
 - [ ] Add structured logging with secrets/data redaction.
 - [ ] Add benchmark result schema (JSON) and report renderer.
