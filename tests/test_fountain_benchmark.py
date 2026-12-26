@@ -51,7 +51,6 @@ def test_trial_rejects_invalid_inputs() -> None:
         run_fountain_trial((b"a", b"bb"), SimulatedChannel(), max_symbols=2)
 
 
-
 class _IdentityEncoder:
     def __init__(self, blocks: tuple[bytes, ...], *, seed: int) -> None:
         self._blocks = blocks
