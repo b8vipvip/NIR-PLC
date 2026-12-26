@@ -10,6 +10,7 @@ Use this checklist in implementation issues and pull requests. Check an item onl
 - [x] Pin the PEP 517 setuptools backend and checked-in build/development tool requirements.
 - [x] Generate deterministic source/config SHA-256 provenance and upload it from CI.
 - [ ] Add a complete transitive dependency lock across supported platforms; current requirements files pin project build/test tools only.
+- [x] Compare two clean wheel builds from the same source revision with a fixed SOURCE_DATE_EPOCH and publish matching SHA-256 evidence per Python CI job.
 - [x] Add strict versioned ProtocolConfig parsing, JSON Schema v1, deterministic serialization, and validated reassembler/ARQ factories.
 - [x] Add structured JSON event logging with recursive sensitive-key, token-pattern, and payload redaction.
 - [x] Add versioned JSON benchmark report with per-run seed/configuration, repeated-run distributions, deterministic bootstrap confidence intervals, and resource provenance.
