@@ -66,7 +66,10 @@ def encode_fragment(fragment: Fragment, *, max_frame_payload: int = DEFAULT_MAX_
         raise FrameError("fragment count is outside the supported range")
     if not 0 <= fragment.index < fragment.count:
         raise FrameError("fragment index is outside the message")
-    payload = _FRAGMENT_HEADER.pack(fragment.session_id, fragment.message_id, fragment.count) + fragment.payload
+    payload = (
+        _FRAGMENT_HEADER.pack(fragment.session_id, fragment.message_id, fragment.count)
+        + fragment.payload
+    )
     if len(payload) > max_frame_payload:
         raise FrameError(f"fragment exceeds configured frame payload maximum ({max_frame_payload})")
     return encode_frame(
