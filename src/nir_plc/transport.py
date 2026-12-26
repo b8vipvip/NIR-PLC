@@ -11,7 +11,8 @@ from time import monotonic
 
 from nir_plc.framing import DEFAULT_MAX_PAYLOAD, Frame, FrameError, decode_frame, encode_frame
 
-_FRAGMENT_HEADER = struct.Struct("!IH")
+_FRAGMENT_HEADER = struct.Struct("!QIH")
+MAX_SESSION_ID = 0xFFFFFFFFFFFFFFFF
 MAX_FRAGMENT_COUNT = 0xFFFF
 MAX_MESSAGE_ID = 0xFFFFFFFF
 
@@ -22,6 +23,7 @@ class Fragment:
     index: int
     count: int
     payload: bytes
+    session_id: int = 0
 
 
 def fragment_message(
@@ -29,8 +31,11 @@ def fragment_message(
     payload: bytes,
     *,
     fragment_payload_size: int,
+    session_id: int = 0,
 ) -> tuple[Fragment, ...]:
     """Split a message into indexed fragments; an empty message has one fragment."""
+    if not 0 <= session_id <= MAX_SESSION_ID:
+        raise ValueError("session_id must fit in an unsigned 64-bit integer")
     if not 0 <= message_id <= MAX_MESSAGE_ID:
         raise ValueError("message_id must fit in an unsigned 32-bit integer")
     if fragment_payload_size < 1:
@@ -45,6 +50,7 @@ def fragment_message(
             index=index,
             count=count,
             payload=payload[index * fragment_payload_size : (index + 1) * fragment_payload_size],
+            session_id=session_id,
         )
         for index in range(count)
     )
@@ -52,13 +58,15 @@ def fragment_message(
 
 def encode_fragment(fragment: Fragment, *, max_frame_payload: int = DEFAULT_MAX_PAYLOAD) -> bytes:
     """Encode a fragment using frame sequence as its fragment index."""
+    if not 0 <= fragment.session_id <= MAX_SESSION_ID:
+        raise FrameError("session_id must fit in an unsigned 64-bit integer")
     if not 0 <= fragment.message_id <= MAX_MESSAGE_ID:
         raise FrameError("message_id must fit in an unsigned 32-bit integer")
     if not 1 <= fragment.count <= MAX_FRAGMENT_COUNT:
         raise FrameError("fragment count is outside the supported range")
     if not 0 <= fragment.index < fragment.count:
         raise FrameError("fragment index is outside the message")
-    payload = _FRAGMENT_HEADER.pack(fragment.message_id, fragment.count) + fragment.payload
+    payload = _FRAGMENT_HEADER.pack(fragment.session_id, fragment.message_id, fragment.count) + fragment.payload
     if len(payload) > max_frame_payload:
         raise FrameError(f"fragment exceeds configured frame payload maximum ({max_frame_payload})")
     return encode_frame(
@@ -72,7 +80,7 @@ def decode_fragment(data: bytes, *, max_frame_payload: int = DEFAULT_MAX_PAYLOAD
     frame = decode_frame(data, max_payload=max_frame_payload)
     if len(frame.payload) < _FRAGMENT_HEADER.size:
         raise FrameError("fragment metadata is truncated")
-    message_id, count = _FRAGMENT_HEADER.unpack_from(frame.payload)
+    session_id, message_id, count = _FRAGMENT_HEADER.unpack_from(frame.payload)
     if not 1 <= count <= MAX_FRAGMENT_COUNT:
         raise FrameError("fragment count is outside the supported range")
     if frame.sequence >= count:
@@ -82,6 +90,7 @@ def decode_fragment(data: bytes, *, max_frame_payload: int = DEFAULT_MAX_PAYLOAD
         index=frame.sequence,
         count=count,
         payload=frame.payload[_FRAGMENT_HEADER.size :],
+        session_id=session_id,
     )
 
 
@@ -116,6 +125,7 @@ class MessageReassembler:
         max_buffered_bytes: int = 16 * 1024 * 1024,
         max_completed_messages: int = 1024,
         max_message_age_seconds: float = 30.0,
+        session_id: int = 0,
         max_frame_payload: int = DEFAULT_MAX_PAYLOAD,
         clock: Callable[[], float] = monotonic,
     ) -> None:
@@ -130,12 +140,15 @@ class MessageReassembler:
             < 1
         ):
             raise ValueError("reassembly limits must be positive")
+        if not 0 <= session_id <= MAX_SESSION_ID:
+            raise ValueError("session_id must fit in an unsigned 64-bit integer")
         if max_fragments > MAX_FRAGMENT_COUNT:
             raise ValueError("max_fragments exceeds protocol limit")
         if max_frame_payload < _FRAGMENT_HEADER.size:
             raise ValueError("max_frame_payload is too small for fragment metadata")
         if not isfinite(max_message_age_seconds) or max_message_age_seconds <= 0:
             raise ValueError("max_message_age_seconds must be finite and positive")
+        self.session_id = session_id
         self.max_message_bytes = max_message_bytes
         self.max_fragments = max_fragments
         self.max_inflight_messages = max_inflight_messages
@@ -197,6 +210,8 @@ class MessageReassembler:
         except FrameError as exc:
             raise ReassemblyError(str(exc)) from exc
 
+        if fragment.session_id != self.session_id:
+            raise ReassemblyError("fragment session_id does not match receiver session")
         if fragment.count > self.max_fragments:
             raise ReassemblyError("fragment count exceeds configured maximum")
         if len(fragment.payload) > self.max_message_bytes:
