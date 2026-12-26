@@ -15,9 +15,7 @@ def test_seeded_channel_is_reproducible() -> None:
 
 
 def test_burst_loss_has_configured_consecutive_drops() -> None:
-    channel = SimulatedChannel(
-        ChannelConfig(burst_loss_probability=1.0, burst_length=4), seed=1
-    )
+    channel = SimulatedChannel(ChannelConfig(burst_loss_probability=1.0, burst_length=4), seed=1)
     assert [channel.transmit(b"x") for _ in range(4)] == [None] * 4
     assert channel.dropped == 4
 
