@@ -16,14 +16,15 @@ Use this checklist in implementation issues and pull requests. Check an item onl
 - [ ] Define endpoint/session/generation identifiers and sequence number rules.
 - [ ] Implement MTU/fragmentation/reassembly and bounded buffers.
 - [x] Implement frame CRC32 validation.
-- [ ] Implement duplicate/reorder handling.
-- [ ] Implement explicit delivery/deadline status and timeout semantics.
+- [x] Add initial sequence-based duplicate suppression in the windowed ARQ simulator.
+- [ ] Implement general reorder buffering and explicit deadline semantics.
 - [x] Add malformed-frame and boundary unit tests.
 - [ ] Add fuzz and property-based tests.
 
 ## Reliability and coding
 - [ ] Define common FEC/reliability interface.
 - [x] Implement bounded stop-and-wait ARQ software baseline.
+- [x] Implement bounded windowed selective-repeat ARQ simulation with separate forward/reverse channels and ACK-loss retry.
 - [x] Prototype experimental GF(2) XOR random-linear encoder/decoder (not RaptorQ and not production FEC).
 - [x] Add a finite-symbol-budget fountain recovery experiment over the packet impairment simulator.
 - [x] Add initial application goodput, delivery-ratio, attempt success ratio and latency percentile calculations.
