@@ -32,7 +32,6 @@ def test_seeded_lossy_arq_and_fec_both_preserve_application_payloads() -> None:
     assert fec_result.recovered
 
 
-
 class _StaleGenerationThenPassChannel:
     def __init__(self, stale_generation_id: int) -> None:
         self.stale_generation_id = stale_generation_id
