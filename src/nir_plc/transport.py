@@ -210,7 +210,6 @@ class MessageReassembler:
             expired = self._completed_order.popleft()
             self._completed_ids.remove(expired)
 
-
     def checkpoint(self) -> dict[str, object]:
         """Return a JSON-compatible snapshot preserving each assembly's remaining TTL.
 
@@ -263,9 +262,10 @@ class MessageReassembler:
             "completed_ids",
         }:
             raise ValueError("reassembly checkpoint has unknown or missing fields")
-        if type(checkpoint["checkpoint_version"]) is not int or checkpoint[
-            "checkpoint_version"
-        ] != 1:
+        if (
+            type(checkpoint["checkpoint_version"]) is not int
+            or checkpoint["checkpoint_version"] != 1
+        ):
             raise ValueError("unsupported reassembly checkpoint version")
         if type(checkpoint["session_id"]) is not int or checkpoint["session_id"] != self.session_id:
             raise ValueError("checkpoint session_id does not match receiver session")
