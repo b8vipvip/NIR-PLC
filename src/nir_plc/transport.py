@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import struct
 from collections import deque
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from math import isfinite
 from time import monotonic
@@ -209,6 +209,162 @@ class MessageReassembler:
         if len(self._completed_order) > self._max_completed_messages:
             expired = self._completed_order.popleft()
             self._completed_ids.remove(expired)
+
+
+    def checkpoint(self) -> dict[str, object]:
+        """Return a JSON-compatible snapshot preserving each assembly's remaining TTL.
+
+        Monotonic timestamps are process-local and are deliberately not persisted.
+        Expired assemblies are removed before the snapshot is produced.
+        """
+        now = self._clock()
+        self.expire(now=now)
+        assemblies: list[dict[str, object]] = []
+        for message_id, assembly in sorted(self._assemblies.items()):
+            age = now - assembly.created_at
+            if age < 0:
+                raise ValueError("reassembly clock moved backwards")
+            remaining = self.max_message_age_seconds - age
+            if remaining <= 0:
+                continue
+            assemblies.append(
+                {
+                    "message_id": message_id,
+                    "count": assembly.count,
+                    "remaining_ttl_seconds": remaining,
+                    "fragments": [
+                        {"index": index, "payload_hex": payload.hex()}
+                        for index, payload in sorted(assembly.fragments.items())
+                    ],
+                }
+            )
+        return {
+            "checkpoint_version": 1,
+            "session_id": self.session_id,
+            "assemblies": assemblies,
+            "completed_ids": list(self._completed_order),
+        }
+
+    def restore_checkpoint(self, checkpoint: Mapping[str, object]) -> None:
+        """Restore an untrusted JSON checkpoint transactionally into an empty receiver.
+
+        Resource limits and session identity are taken from this receiver instance,
+        never from the persisted data. Relative TTL is rebased onto the new monotonic
+        clock so a restart cannot extend the original assembly deadline.
+        """
+        if self._assemblies or self._completed_order or self._buffered_bytes:
+            raise ValueError("checkpoint restore requires an empty reassembler")
+        if not isinstance(checkpoint, Mapping):
+            raise ValueError("reassembly checkpoint must be an object")
+        if set(checkpoint) != {
+            "checkpoint_version",
+            "session_id",
+            "assemblies",
+            "completed_ids",
+        }:
+            raise ValueError("reassembly checkpoint has unknown or missing fields")
+        if type(checkpoint["checkpoint_version"]) is not int or checkpoint[
+            "checkpoint_version"
+        ] != 1:
+            raise ValueError("unsupported reassembly checkpoint version")
+        if type(checkpoint["session_id"]) is not int or checkpoint["session_id"] != self.session_id:
+            raise ValueError("checkpoint session_id does not match receiver session")
+
+        raw_assemblies = checkpoint["assemblies"]
+        raw_completed = checkpoint["completed_ids"]
+        if not isinstance(raw_assemblies, list) or not isinstance(raw_completed, list):
+            raise ValueError("checkpoint assemblies and completed_ids must be arrays")
+        if len(raw_assemblies) > self.max_inflight_messages:
+            raise ValueError("checkpoint exceeds in-flight message limit")
+        if len(raw_completed) > self._max_completed_messages:
+            raise ValueError("checkpoint exceeds completed-message cache limit")
+
+        completed_ids: list[int] = []
+        for message_id in raw_completed:
+            if type(message_id) is not int or not 0 <= message_id <= MAX_MESSAGE_ID:
+                raise ValueError("checkpoint contains an invalid completed message ID")
+            if message_id in completed_ids:
+                raise ValueError("checkpoint contains duplicate completed message IDs")
+            completed_ids.append(message_id)
+
+        now = self._clock()
+        if not isfinite(now):
+            raise ValueError("reassembly clock must be finite")
+        restored: dict[int, _Assembly] = {}
+        restored_bytes = 0
+        for item in raw_assemblies:
+            if not isinstance(item, Mapping) or set(item) != {
+                "message_id",
+                "count",
+                "remaining_ttl_seconds",
+                "fragments",
+            }:
+                raise ValueError("checkpoint contains malformed assembly fields")
+            message_id = item["message_id"]
+            count = item["count"]
+            remaining = item["remaining_ttl_seconds"]
+            fragments = item["fragments"]
+            if type(message_id) is not int or not 0 <= message_id <= MAX_MESSAGE_ID:
+                raise ValueError("checkpoint contains an invalid message ID")
+            if message_id in restored or message_id in completed_ids:
+                raise ValueError("checkpoint contains duplicate or completed assembly IDs")
+            if type(count) is not int or not 1 <= count <= self.max_fragments:
+                raise ValueError("checkpoint fragment count exceeds configured limit")
+            if (
+                isinstance(remaining, bool)
+                or not isinstance(remaining, (int, float))
+                or not isfinite(remaining)
+                or not 0 < remaining <= self.max_message_age_seconds
+            ):
+                raise ValueError("checkpoint remaining TTL is outside configured bounds")
+            if not isinstance(fragments, list) or not 1 <= len(fragments) < count:
+                raise ValueError("checkpoint fragments must describe an incomplete assembly")
+
+            restored_fragments: dict[int, bytes] = {}
+            assembly_size = 0
+            for fragment in fragments:
+                if not isinstance(fragment, Mapping) or set(fragment) != {
+                    "index",
+                    "payload_hex",
+                }:
+                    raise ValueError("checkpoint contains malformed fragment fields")
+                index = fragment["index"]
+                payload_hex = fragment["payload_hex"]
+                if type(index) is not int or not 0 <= index < count:
+                    raise ValueError("checkpoint fragment index is outside the message")
+                if index in restored_fragments:
+                    raise ValueError("checkpoint contains duplicate fragment indexes")
+                if not isinstance(payload_hex, str):
+                    raise ValueError("checkpoint fragment payload must be hexadecimal text")
+                try:
+                    payload = bytes.fromhex(payload_hex)
+                except ValueError as exc:
+                    raise ValueError("checkpoint fragment payload is not valid hex") from exc
+                if payload.hex() != payload_hex:
+                    raise ValueError("checkpoint fragment payload hex is not canonical")
+                if len(payload) + _FRAGMENT_HEADER.size > self.max_frame_payload:
+                    raise ValueError("checkpoint fragment exceeds configured frame payload")
+                assembly_size += len(payload)
+                if assembly_size > self.max_message_bytes:
+                    raise ValueError("checkpoint message exceeds configured maximum size")
+                restored_fragments[index] = payload
+
+            restored_bytes += assembly_size
+            if restored_bytes > self.max_buffered_bytes:
+                raise ValueError("checkpoint exceeds reassembly buffer limit")
+            age = self.max_message_age_seconds - float(remaining)
+            restored[message_id] = _Assembly(
+                count=count,
+                created_at=now - age,
+                fragments=restored_fragments,
+                size=assembly_size,
+            )
+
+        # Commit only after every untrusted field and aggregate resource bound passed.
+        self._assemblies = restored
+        self._buffered_bytes = restored_bytes
+        self._completed_order = deque(completed_ids)
+        self._completed_ids = set(completed_ids)
 
     def add(self, encoded_frame: bytes) -> tuple[int, bytes] | None:
         self.expire()
