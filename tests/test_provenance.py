@@ -35,9 +35,10 @@ def test_source_change_changes_only_affected_file_digest(tmp_path) -> None:
     (tmp_path / "src" / "nir_plc" / "module.py").write_text("VALUE = 2\n", encoding="utf-8")
     after = build_provenance(tmp_path, source_revision="b" * 40)
 
-    assert before["file_sha256"]["src/nir_plc/module.py"] != after["file_sha256"][
-        "src/nir_plc/module.py"
-    ]
+    assert (
+        before["file_sha256"]["src/nir_plc/module.py"]
+        != after["file_sha256"]["src/nir_plc/module.py"]
+    )
     assert before["file_sha256"]["README.md"] == after["file_sha256"]["README.md"]
 
 
