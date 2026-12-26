@@ -1,16 +1,17 @@
-"""Reproducible packet-erasure benchmark for the experimental XOR fountain code."""
+"""Reproducible packet-erasure benchmark for pluggable FEC strategies."""
 
 from __future__ import annotations
 
 from dataclasses import dataclass
 
 from nir_plc.channel import SimulatedChannel
-from nir_plc.fountain import XorFountainDecoder, XorFountainEncoder
+from nir_plc.fec import FecStrategy, XorFountainStrategy
 from nir_plc.framing import Frame, FrameError, decode_frame, encode_frame
 
 
 @dataclass(frozen=True, slots=True)
 class FountainTrialResult:
+    strategy_name: str
     source_count: int
     source_bytes: int
     transmitted_symbols: int
@@ -29,6 +30,11 @@ class FountainTrialResult:
             return 0.0
         return self.transmitted_symbols / self.source_count
 
+    @property
+    def symbol_redundancy(self) -> int:
+        """Number of transmitted symbols beyond the source generation size."""
+        return max(0, self.transmitted_symbols - self.source_count)
+
 
 def run_fountain_trial(
     blocks: tuple[bytes, ...],
@@ -36,34 +42,45 @@ def run_fountain_trial(
     *,
     max_symbols: int,
     seed: int = 0,
+    strategy: FecStrategy | None = None,
 ) -> FountainTrialResult:
-    """Transmit systematic then rateless XOR symbols through a packet channel.
+    """Transmit FEC symbols through a packet channel under a finite symbol budget.
 
-    Each symbol is framed with CRC32. Erased, malformed, corrupted, or
-    inconsistent symbols are not supplied to the decoder. The symbol budget
-    is finite; failure to recover within it is reported as an incomplete trial.
+    The selected strategy owns symbol encoding and decoding. This runner adds
+    CRC32 framing, deterministic channel impairment, and common recovery metrics.
+    Erased, malformed, corrupted, or inconsistent symbols are never delivered
+    to the source-block result. A finite budget reports incomplete recovery.
     """
     if not blocks:
         raise ValueError("blocks cannot be empty")
+    block_size = len(blocks[0])
+    if block_size == 0 or any(len(block) != block_size for block in blocks):
+        raise ValueError("source blocks must have the same non-zero length")
     if max_symbols < 1:
         raise ValueError("max_symbols must be positive")
 
-    encoder = XorFountainEncoder(blocks, seed=seed)
-    decoder = XorFountainDecoder(
+    selected_strategy = strategy or XorFountainStrategy()
+    if not selected_strategy.name.strip():
+        raise ValueError("FEC strategy name cannot be empty")
+    encoder = selected_strategy.create_encoder(blocks, seed=seed)
+    decoder = selected_strategy.create_decoder(
         source_count=encoder.source_count,
-        block_size=len(encoder.blocks[0]),
+        block_size=encoder.block_size,
     )
-    coefficient_bytes = (encoder.source_count + 7) // 8
+    if encoder.source_count != len(blocks):
+        raise ValueError("FEC encoder source_count does not match input generation")
+    if decoder.source_count != encoder.source_count or decoder.block_size != encoder.block_size:
+        raise ValueError("FEC decoder dimensions do not match encoder")
+
     systematic = iter(encoder.systematic_symbols())
     transmitted = received = dropped = rejected = 0
 
     while transmitted < max_symbols and not decoder.complete:
         try:
-            symbol = next(systematic)
+            symbol_payload = next(systematic)
         except StopIteration:
-            symbol = encoder.next_symbol()
+            symbol_payload = encoder.next_symbol()
 
-        symbol_payload = symbol.coefficient_mask.to_bytes(coefficient_bytes, "big") + symbol.payload
         wire_frame = encode_frame(Frame(sequence=transmitted, payload=symbol_payload))
         transmitted += 1
         candidate = channel.transmit(wire_frame)
@@ -74,18 +91,14 @@ def run_fountain_trial(
         received += 1
         try:
             frame = decode_frame(candidate)
-            if len(frame.payload) != coefficient_bytes + decoder.block_size:
-                raise FrameError("invalid fountain symbol payload length")
-            mask = int.from_bytes(frame.payload[:coefficient_bytes], "big")
-            from nir_plc.fountain import XorSymbol
-
-            decoder.add(XorSymbol(mask, frame.payload[coefficient_bytes:]))
+            decoder.add(frame.payload)
         except (FrameError, ValueError):
             rejected += 1
 
     return FountainTrialResult(
+        strategy_name=selected_strategy.name,
         source_count=encoder.source_count,
-        source_bytes=sum(map(len, encoder.blocks)),
+        source_bytes=sum(map(len, blocks)),
         transmitted_symbols=transmitted,
         received_symbols=received,
         dropped_symbols=dropped,

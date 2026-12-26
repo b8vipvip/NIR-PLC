@@ -17,6 +17,7 @@ from nir_plc.benchmark_report import (
     render_benchmark_report,
 )
 from nir_plc.channel import ChannelConfig, SimulatedChannel
+from nir_plc.fec import FecDecoder, FecEncoder, FecStrategy, XorFountainStrategy
 from nir_plc.fountain import XorFountainDecoder, XorFountainEncoder, XorSymbol
 from nir_plc.fountain_benchmark import FountainTrialResult, run_fountain_trial
 from nir_plc.framing import Frame, FrameError, decode_frame, encode_frame
@@ -36,6 +37,9 @@ __all__ = [
     "ChannelConfig",
     "DeliveryError",
     "DeliveryResult",
+    "FecDecoder",
+    "FecEncoder",
+    "FecStrategy",
     "FountainTrialResult",
     "Fragment",
     "Frame",
@@ -51,6 +55,7 @@ __all__ = [
     "WindowDeliveryResult",
     "XorFountainDecoder",
     "XorFountainEncoder",
+    "XorFountainStrategy",
     "XorSymbol",
     "build_benchmark_report",
     "decode_fragment",

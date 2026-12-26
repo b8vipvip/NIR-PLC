@@ -74,7 +74,7 @@ EMC, conducted/radiated emissions, coexistence with radio services, electrical s
 ## 4. Proposed module boundaries
 
 - `nir_core`: packet/generation model, framing, sequence numbers, checksums.
-- `nir_fec`: interfaces and benchmarks for modem FEC, fountain codes, selective ARQ, incremental redundancy.
+- `nir_fec`: structural encoder/decoder/strategy contracts using opaque wire-ready symbols; adapters isolate algorithm-specific symbol formats. Benchmarks report strategy identity, decode outcome, and redundancy separately from PHY metrics.
 - `nir_link`: link state, adaptation, retransmission policy, queueing and scheduling.
 - `nir_phy`: hardware abstraction, vendor adapters, modem counters and capability discovery.
 - `nir_transport`: reliable stream/datagram APIs, sessions, deadlines and reconnect.
