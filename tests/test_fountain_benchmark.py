@@ -1,7 +1,7 @@
+import pytest
+
 from nir_plc.channel import ChannelConfig, SimulatedChannel
 from nir_plc.fountain_benchmark import run_fountain_trial
-
-import pytest
 
 
 BLOCKS = (b"alpha", b"bravo", b"charl", b"delta")
