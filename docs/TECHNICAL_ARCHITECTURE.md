@@ -143,3 +143,12 @@ Simulated channel models are for controlled comparisons only. They are not subst
 ## Build and provenance boundary
 
 The build backend is pinned to an exact setuptools version, and direct build/test tools are pinned in checked-in requirements files. CI creates a deterministic JSON provenance manifest with the Git source revision, sorted relative file SHA-256 digests, Python implementation/version, and installed tool versions. The manifest intentionally omits timestamps, absolute paths, and secrets. These direct pins are not a complete transitive lock, and provenance does not imply bit-for-bit reproducible wheel output; both remain explicit follow-up gates.
+
+
+## Packet impairment model boundary
+
+The software simulator offers independent and burst loss plus seeded Gilbert–Elliott correlated loss, bounded impulsive-noise events, and a time-varying frequency-selective packet abstraction. The frequency-selective model requires callers to identify abstract occupied bands and erases packets when the configured attenuation threshold is crossed. These are repeatable packet-level research abstractions, not waveform/OFDM, impedance, or calibrated PLC channel models.
+
+## Optional soft-information contract
+
+Incremental redundancy is exposed through an optional decoder capability. A decoder must explicitly advertise support and accept opaque soft-information observations. The adapter enforces observation-count and byte limits and declines unsupported decoders. It does not define a modem LLR representation or claim that any current hardware supports soft combining.

@@ -33,6 +33,10 @@ The first physical validation scenario is a 100 m household power-line path with
 - [Protocol configuration example](config/protocol.example.json)
 - [Protocol configuration JSON Schema v1](schemas/protocol-config.v1.schema.json)
 
+## Software channel research
+
+The simulator includes seeded Gilbert–Elliott correlated loss, bounded impulsive-noise events, and a time-varying frequency-selective packet abstraction. The latter requires explicit abstract occupied-band indices and is not a waveform or calibrated PLC model. Optional soft-information forwarding is exposed only when a decoder explicitly advertises support and is protected by observation and byte budgets.
+
 ## Build provenance
 
 CI also builds two clean wheels from the same source revision with a fixed archive epoch and compares their SHA-256 digests. The comparison is scoped to the same runner and Python version; cross-platform and cross-Python reproducibility remain unproven.

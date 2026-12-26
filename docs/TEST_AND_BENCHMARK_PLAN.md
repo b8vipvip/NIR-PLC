@@ -125,3 +125,18 @@ For each supported Python CI job:
 - Upload the matching digest as a separate artifact.
 
 This validates repeatability within the same runner/Python environment only. It does not establish cross-Python, cross-platform, transitive dependency lock, or future toolchain reproducibility.
+
+
+## Correlated, impulsive, frequency-selective channel regression
+
+- Gilbert–Elliott loss uses a seeded two-state Markov process with separately configured transition and state-conditioned erasure probabilities.
+- Impulsive noise uses seeded packet-arrival events, a hard maximum duration in packets, and independently configured drop/corrupt outcomes.
+- Frequency-selective/time-varying abstraction requires explicit occupied abstract band indices and applies deterministic per-band periodic attenuation drift against a declared packet-erasure threshold.
+- These models operate on packets and abstract bands only. They are not waveform, OFDM, impedance, or calibrated PLC channel models; hardware-derived traces and channel measurements remain required.
+
+## Capability-gated incremental redundancy
+
+- A decoder must explicitly advertise `supports_soft_combining = True` and implement `add_soft_information(bytes)` before the adapter is created.
+- Unsupported decoders receive no soft observations.
+- The adapter enforces both observation-count and per-observation byte limits.
+- The adapter delegates combining semantics to the hardware/decoder implementation; it does not invent LLRs or imply modem-native HARQ support.
