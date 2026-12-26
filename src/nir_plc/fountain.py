@@ -84,29 +84,37 @@ class XorFountainDecoder:
 
         mask = symbol.coefficient_mask
         payload = symbol.payload
+        new_pivot: int | None = None
 
+        # Eliminate every existing pivot before choosing the highest remaining
+        # column as the new pivot. Continue below a new pivot as well, so the
+        # stored row is reduced against all previously known rows.
         for pivot in range(self.source_count - 1, -1, -1):
             if not (mask & (1 << pivot)):
                 continue
             existing = self._basis.get(pivot)
-            if existing is None:
-                new_symbol = XorSymbol(mask, payload)
-                # Keep the basis reduced so a full-rank matrix directly yields
-                # each source block without a separate back-substitution pass.
-                for old_pivot, old in tuple(self._basis.items()):
-                    if old.coefficient_mask & (1 << pivot):
-                        self._basis[old_pivot] = XorSymbol(
-                            old.coefficient_mask ^ mask,
-                            self._xor_payload(old.payload, payload),
-                        )
-                self._basis[pivot] = new_symbol
-                return True
-            mask ^= existing.coefficient_mask
-            payload = self._xor_payload(payload, existing.payload)
+            if existing is not None:
+                mask ^= existing.coefficient_mask
+                payload = self._xor_payload(payload, existing.payload)
+            elif new_pivot is None:
+                new_pivot = pivot
 
-        if mask == 0 and any(payload):
-            raise ValueError("inconsistent equation received")
-        return False
+        if new_pivot is None:
+            if any(payload):
+                raise ValueError("inconsistent equation received")
+            return False
+
+        new_symbol = XorSymbol(mask, payload)
+        # Remove the new pivot from older rows. Their own pivot columns remain
+        # unchanged because the new row has no columns above new_pivot.
+        for old_pivot, old in tuple(self._basis.items()):
+            if old.coefficient_mask & (1 << new_pivot):
+                self._basis[old_pivot] = XorSymbol(
+                    old.coefficient_mask ^ mask,
+                    self._xor_payload(old.payload, payload),
+                )
+        self._basis[new_pivot] = new_symbol
+        return True
 
     def recover(self) -> tuple[bytes, ...]:
         if not self.complete:
