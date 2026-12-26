@@ -9,7 +9,7 @@ Use this checklist in implementation issues and pull requests. Check an item onl
 - [x] Pin pytest and Ruff development-tool versions.
 - [ ] Add full reproducible lockfile/build provenance.
 - [x] Add strict versioned ProtocolConfig parsing, JSON Schema v1, deterministic serialization, and validated reassembler/ARQ factories.
-- [ ] Add structured logging with secrets/data redaction.
+- [x] Add structured JSON event logging with recursive sensitive-key, token-pattern, and payload redaction.
 - [x] Add versioned JSON benchmark report with environment, seed, channel config and application metrics.
 
 ## Protocol core
@@ -38,10 +38,10 @@ Use this checklist in implementation issues and pull requests. Check an item onl
 - [x] Add initial application goodput, delivery-ratio, attempt success ratio and latency percentile calculations.
 - [x] Add deterministic strategy identity, decode outcome, symbol overhead and seeded ARQ/FEC recovery comparison; CPU/memory microbenchmarks remain open.
 - [x] Add seeded burst-loss and corruption test cases.
-- [ ] Add adaptive redundancy from receiver feedback.
+- [x] Add deterministic adaptive redundancy budgeting from decoder rank and observed erasure ratio, with a hard repair-symbol cap.
 - [ ] Add optional incremental redundancy/soft combining only when supported.
 - [x] Test that corrupted frames are rejected and incomplete generations are not delivered.
-- [ ] Add checkpoint/resume and bounded recovery after endpoint restart.
+- [x] Add versioned JSON-compatible XOR decoder checkpoint/restore with strict untrusted-state validation and bounded dimensions.
 
 ## Simulator and trace replay
 - [x] Define versioned packet-outcome JSONL trace format and metadata version.

@@ -131,3 +131,10 @@ Simulated channel models are for controlled comparisons only. They are not subst
 - Do not enable fountain coding by default until it beats selective ARQ on real trace replay and hardware tests.
 - Do not claim fiber-class performance until the same test profile is run against the optical reference.
 - Do not scale beyond Home-100 until topology, branch, noise, coexistence, and recovery behavior are repeatable.
+
+
+## Software recovery and observability contracts
+
+- XOR decoder checkpoints use an explicit versioned JSON-compatible structure. Restore rejects unknown/missing fields, unsupported versions, oversized dimensions, invalid masks/pivots, malformed payload hex, and dependent or inconsistent rows. Never deserialize executable objects or use pickle for persisted protocol state.
+- Adaptive redundancy estimates a deterministic repair-symbol budget from current decoder rank and observed erasure ratio. The estimate is clamped by a configured maximum; it is a software baseline and is not a PHY-aware congestion or channel controller.
+- Structured event logging emits deterministic JSON. Sensitive field names, bearer/API-token patterns, bytes, payload/body/raw-data fields, and non-finite values are redacted or normalized before serialization. Callers should log identifiers/counters, not application content.

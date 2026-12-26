@@ -86,3 +86,12 @@ The software CI suite includes seeded generated cases for:
 - FEC generation envelope round-trips.
 
 Seeds and iteration bounds are fixed in tests so failures are reproducible. These tests complement, but do not replace, later coverage-guided fuzzing and hardware-derived trace replay.
+
+
+## Restart, adaptive repair, and observability regression
+
+- Serialize a partial XOR decoder checkpoint through JSON, restore it, then continue decoding to exact source blocks.
+- Reject malformed, oversized, unsupported, and non-canonical checkpoint state before accepting it.
+- Exercise adaptive repair budgeting using deterministic observations; verify erasure-aware estimates and hard symbol caps in the fountain trial runner.
+- Verify structured JSON events redact nested secret fields, bearer/API token patterns, byte buffers, and payload-like fields.
+- Checkpoint formats and logs remain software-only research primitives; do not treat them as a security-reviewed persistence or telemetry standard.

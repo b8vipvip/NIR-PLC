@@ -1,3 +1,5 @@
+import json
+
 import pytest
 
 from nir_plc.fountain import XorFountainDecoder, XorFountainEncoder, XorSymbol
@@ -55,3 +57,70 @@ def test_encoder_requires_equal_nonempty_blocks() -> None:
         XorFountainEncoder(())
     with pytest.raises(ValueError):
         XorFountainEncoder((b"a", b"bb"))
+
+
+def test_decoder_checkpoint_restores_partial_rank_and_resumes_recovery() -> None:
+    blocks = (b"aaaa", b"bbbb", b"cccc", b"dddd")
+    encoder = XorFountainEncoder(blocks, seed=71)
+    decoder = XorFountainDecoder(source_count=4, block_size=4)
+    decoder.add(encoder.systematic_symbols()[0])
+    decoder.add(encoder.systematic_symbols()[2])
+    checkpoint = json.loads(json.dumps(decoder.checkpoint()))
+
+    restored = XorFountainDecoder.from_checkpoint(checkpoint)
+    assert restored.rank == 2
+    assert not restored.complete
+
+    for symbol in encoder.systematic_symbols()[1:2] + encoder.systematic_symbols()[3:]:
+        restored.add(symbol)
+
+    assert restored.complete
+    assert restored.recover() == blocks
+
+
+@pytest.mark.parametrize(
+    "mutate",
+    [
+        lambda state: state.update(checkpoint_version=2),
+        lambda state: state.update(unexpected=True),
+        lambda state: state.update(source_count=True),
+        lambda state: state.update(
+            basis=[{"pivot": 0, "coefficient_mask": 1, "payload_hex": "zz"}]
+        ),
+        lambda state: state.update(
+            basis=[{"pivot": 0, "coefficient_mask": 1, "payload_hex": "00"}]
+        ),
+    ],
+)
+def test_decoder_checkpoint_rejects_malformed_or_unsupported_state(mutate) -> None:
+    decoder = XorFountainDecoder(source_count=2, block_size=2)
+    decoder.add(XorSymbol(coefficient_mask=1, payload=b"aa"))
+    state = decoder.checkpoint()
+    mutate(state)
+
+    with pytest.raises(ValueError):
+        XorFountainDecoder.from_checkpoint(state)
+
+
+def test_decoder_checkpoint_rejects_duplicate_pivots_and_dependent_rows() -> None:
+    decoder = XorFountainDecoder(source_count=2, block_size=2)
+    state = decoder.checkpoint()
+    state["basis"] = [
+        {"pivot": 0, "coefficient_mask": 1, "payload_hex": "6161"},
+        {"pivot": 0, "coefficient_mask": 1, "payload_hex": "6262"},
+    ]
+
+    with pytest.raises(ValueError, match="duplicate or invalid pivot"):
+        XorFountainDecoder.from_checkpoint(state)
+
+
+def test_decoder_checkpoint_rejects_oversized_dimensions() -> None:
+    with pytest.raises(ValueError, match="dimensions exceed"):
+        XorFountainDecoder.from_checkpoint(
+            {
+                "checkpoint_version": 1,
+                "source_count": 65536,
+                "block_size": 1,
+                "basis": [],
+            }
+        )

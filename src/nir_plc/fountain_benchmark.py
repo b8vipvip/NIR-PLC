@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from nir_plc.adaptive import AdaptiveRedundancyController
 from nir_plc.channel import SimulatedChannel
 from nir_plc.fec import (
     MAX_GENERATION_ID,
@@ -26,6 +27,7 @@ class FountainTrialResult:
     dropped_symbols: int
     rejected_symbols: int
     recovered_blocks: tuple[bytes, ...] | None
+    adaptive_additional_symbols: int = 0
 
     @property
     def recovered(self) -> bool:
@@ -51,6 +53,7 @@ def run_fountain_trial(
     seed: int = 0,
     generation_id: int = 0,
     strategy: FecStrategy | None = None,
+    adaptive_controller: AdaptiveRedundancyController | None = None,
 ) -> FountainTrialResult:
     """Transmit FEC symbols through a packet channel under a finite symbol budget.
 
@@ -84,11 +87,26 @@ def run_fountain_trial(
 
     systematic = iter(encoder.systematic_symbols())
     transmitted = received = dropped = rejected = 0
+    adaptive_additional_symbols = 0
+    symbol_budget = max_symbols
+    adaptive_planned = False
 
-    while transmitted < max_symbols and not decoder.complete:
+    while transmitted < symbol_budget and not decoder.complete:
         try:
             symbol_payload = next(systematic)
         except StopIteration:
+            if adaptive_controller is not None and not adaptive_planned:
+                plan = adaptive_controller.plan(
+                    source_count=encoder.source_count,
+                    decoder_rank=decoder.rank,
+                    observed_received=received - rejected,
+                    observed_erasures=dropped + rejected,
+                )
+                adaptive_additional_symbols = plan.additional_symbols
+                symbol_budget = min(max_symbols, transmitted + adaptive_additional_symbols)
+                adaptive_planned = True
+                if transmitted >= symbol_budget:
+                    break
             symbol_payload = encoder.next_symbol()
 
         generation_payload = encode_generation_symbol(generation_id, symbol_payload)
@@ -120,4 +138,5 @@ def run_fountain_trial(
         dropped_symbols=dropped,
         rejected_symbols=rejected,
         recovered_blocks=decoder.recover() if decoder.complete else None,
+        adaptive_additional_symbols=adaptive_additional_symbols,
     )
