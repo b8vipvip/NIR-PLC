@@ -5,13 +5,20 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from nir_plc.channel import SimulatedChannel
-from nir_plc.fec import FecStrategy, XorFountainStrategy
+from nir_plc.fec import (
+    MAX_GENERATION_ID,
+    FecStrategy,
+    XorFountainStrategy,
+    decode_generation_symbol,
+    encode_generation_symbol,
+)
 from nir_plc.framing import Frame, FrameError, decode_frame, encode_frame
 
 
 @dataclass(frozen=True, slots=True)
 class FountainTrialResult:
     strategy_name: str
+    generation_id: int
     source_count: int
     source_bytes: int
     transmitted_symbols: int
@@ -42,6 +49,7 @@ def run_fountain_trial(
     *,
     max_symbols: int,
     seed: int = 0,
+    generation_id: int = 0,
     strategy: FecStrategy | None = None,
 ) -> FountainTrialResult:
     """Transmit FEC symbols through a packet channel under a finite symbol budget.
@@ -58,6 +66,8 @@ def run_fountain_trial(
         raise ValueError("source blocks must have the same non-zero length")
     if max_symbols < 1:
         raise ValueError("max_symbols must be positive")
+    if not 0 <= generation_id <= MAX_GENERATION_ID:
+        raise ValueError("generation_id must fit in an unsigned 32-bit integer")
 
     selected_strategy = strategy or XorFountainStrategy()
     if not selected_strategy.name.strip():
@@ -81,7 +91,8 @@ def run_fountain_trial(
         except StopIteration:
             symbol_payload = encoder.next_symbol()
 
-        wire_frame = encode_frame(Frame(sequence=transmitted, payload=symbol_payload))
+        generation_payload = encode_generation_symbol(generation_id, symbol_payload)
+        wire_frame = encode_frame(Frame(sequence=transmitted, payload=generation_payload))
         transmitted += 1
         candidate = channel.transmit(wire_frame)
         if candidate is None:
@@ -91,12 +102,17 @@ def run_fountain_trial(
         received += 1
         try:
             frame = decode_frame(candidate)
-            decoder.add(frame.payload)
+            received_generation, received_symbol = decode_generation_symbol(frame.payload)
+            if received_generation != generation_id:
+                rejected += 1
+                continue
+            decoder.add(received_symbol)
         except (FrameError, ValueError):
             rejected += 1
 
     return FountainTrialResult(
         strategy_name=selected_strategy.name,
+        generation_id=generation_id,
         source_count=encoder.source_count,
         source_bytes=sum(map(len, blocks)),
         transmitted_symbols=transmitted,
