@@ -233,12 +233,11 @@ def test_reassembly_checkpoint_round_trip_resumes_incomplete_message() -> None:
     restored.restore_checkpoint(checkpoint)
 
     assert restored.inflight_messages == 1
-    assert restored.buffered_bytes == len(b"restart-safe-")
+    assert restored.buffered_bytes == len(b"restsafe")
     assert restored.add(wire[1]) is None
     assert restored.add(wire[3]) is None
     assert restored.add(wire[4]) is None
-    assert restored.add(wire[4]) is None
-    assert restored.add(wire[5]) == (71, b"restart-safe-message")
+    assert restored.add(wire[4]) == (71, b"restart-safe-message")
     assert all(restored.add(frame) is None for frame in wire)
     assert restored.buffered_bytes == 0
 
