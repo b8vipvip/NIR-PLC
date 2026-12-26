@@ -42,7 +42,7 @@ Use this checklist in implementation issues and pull requests. Check an item onl
 - [x] Add deterministic strategy identity, decode outcome, symbol overhead and seeded ARQ/FEC recovery comparison; CPU/memory microbenchmarks remain open.
 - [x] Add seeded burst-loss and corruption test cases.
 - [x] Add deterministic adaptive redundancy budgeting from decoder rank and observed erasure ratio, with a hard repair-symbol cap.
-- [ ] Add optional incremental redundancy/soft combining only when supported.
+- [x] Define optional soft-information decoder capability and bounded incremental-observation adapter; no modem support is assumed.
 - [x] Test that corrupted frames are rejected and incomplete generations are not delivered.
 - [x] Add versioned JSON-compatible XOR decoder checkpoint/restore with strict untrusted-state validation and bounded dimensions.
 
@@ -50,8 +50,8 @@ Use this checklist in implementation issues and pull requests. Check an item onl
 - [x] Define versioned packet-outcome JSONL trace format and metadata version.
 - [x] Implement deterministic seeded packet-level loss/corruption channel.
 - [x] Implement packet burst-loss model.
-- [ ] Implement measured impulsive-noise and correlated-loss trace models.
-- [ ] Implement frequency-selective/time-varying PLC channel abstraction.
+- [x] Add seeded Gilbert–Elliott correlated-loss and bounded impulsive-noise packet models; measured hardware traces remain open.
+- [x] Add explicit packet-level frequency-selective/time-varying attenuation abstraction; waveform calibration and measured PLC channel response remain open.
 - [x] Implement deterministic packet outcome trace replay.
 - [x] Publish simulator assumptions and limitations in module documentation.
 
