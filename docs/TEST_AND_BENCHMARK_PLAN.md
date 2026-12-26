@@ -105,3 +105,12 @@ Seeds and iteration bounds are fixed in tests so failures are reproducible. Thes
 - Report a deterministic percentile-bootstrap 95% confidence interval for mean application goodput, with the bootstrap seed and resample count fixed by the caller.
 - Measure wall time, process CPU time and Python traced peak allocations separately. Traced memory is not RSS and does not include native allocations.
 - Benchmark report schema version 2 includes per-run resource measurements and named aggregate summaries.
+
+
+## Build provenance and dependency inputs
+
+- The PEP 517 backend and project build/test tools are pinned in `pyproject.toml`, `requirements-build.txt`, and `requirements-dev.txt`.
+- CI emits a deterministic provenance manifest containing the source revision, sorted relative file SHA-256 digests, Python implementation/version, and installed build/test tool versions.
+- The manifest excludes timestamps, absolute paths, and environment secrets; CI regenerates it twice and byte-compares the JSON before upload.
+- The checked-in requirements files pin the direct project tools; they are not a complete transitive, platform-specific dependency lock.
+- Provenance makes inputs traceable but does not prove bit-for-bit reproducible wheel artifacts. That requires separate clean-build hash comparison.
