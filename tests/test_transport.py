@@ -1,0 +1,79 @@
+import pytest
+
+from nir_plc.transport import (
+    Fragment,
+    MessageReassembler,
+    ReassemblyError,
+    encode_fragment,
+    fragment_message,
+)
+
+
+def _wire_fragments(message_id: int, payload: bytes, chunk_size: int) -> list[bytes]:
+    return [
+        encode_fragment(fragment)
+        for fragment in fragment_message(
+            message_id, payload, fragment_payload_size=chunk_size
+        )
+    ]
+
+
+def test_reassembles_out_of_order_fragments_and_ignores_duplicates() -> None:
+    wire = _wire_fragments(17, b"the complete message", 4)
+    receiver = MessageReassembler()
+    assert receiver.add(wire[2]) is None
+    assert receiver.add(wire[2]) is None
+    assert receiver.add(wire[0]) is None
+    assert receiver.add(wire[1]) is None
+    assert receiver.add(wire[3]) is None
+    assert receiver.add(wire[4]) == (17, b"the complete message")
+    assert receiver.buffered_bytes == 0
+    assert receiver.inflight_messages == 0
+
+
+def test_empty_message_and_single_fragment_are_supported() -> None:
+    empty = encode_fragment(fragment_message(1, b"", fragment_payload_size=8)[0])
+    receiver = MessageReassembler()
+    assert receiver.add(empty) == (1, b"")
+
+
+def test_reassembly_enforces_memory_and_inflight_limits() -> None:
+    receiver = MessageReassembler(
+        max_message_bytes=4,
+        max_buffered_bytes=4,
+        max_inflight_messages=1,
+    )
+    first = _wire_fragments(1, b"abcdef", 3)
+    second = _wire_fragments(2, b"xy", 1)
+    assert receiver.add(first[0]) is None
+    with pytest.raises(ReassemblyError, match="in-flight"):
+        receiver.add(second[0])
+    with pytest.raises(ReassemblyError, match="maximum"):
+        receiver.add(first[1])
+    assert receiver.discard(1)
+    assert receiver.buffered_bytes == 0
+
+
+def test_reassembly_rejects_conflicts_and_inconsistent_metadata() -> None:
+    receiver = MessageReassembler()
+    original = encode_fragment(Fragment(4, 0, 2, b"aa"))
+    conflict = encode_fragment(Fragment(4, 0, 2, b"bb"))
+    changed_count = encode_fragment(Fragment(4, 1, 3, b"cc"))
+    assert receiver.add(original) is None
+    with pytest.raises(ReassemblyError, match="conflicting"):
+        receiver.add(conflict)
+    with pytest.raises(ReassemblyError, match="count changed"):
+        receiver.add(changed_count)
+
+
+def test_fragmenter_and_reassembler_reject_invalid_bounds() -> None:
+    with pytest.raises(ValueError):
+        fragment_message(1, b"x", fragment_payload_size=0)
+    with pytest.raises(ValueError):
+        fragment_message(1 << 32, b"x", fragment_payload_size=1)
+    with pytest.raises(ValueError):
+        MessageReassembler(max_fragments=65536)
+    with pytest.raises(ReassemblyError, match="fragment count"):
+        MessageReassembler(max_fragments=1).add(
+            encode_fragment(Fragment(9, 0, 2, b"x"))
+        )
