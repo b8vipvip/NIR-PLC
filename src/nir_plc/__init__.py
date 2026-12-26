@@ -4,6 +4,7 @@ The initial implementation is a software-only protocol and channel simulator.
 It does not control or connect to mains-powered hardware.
 """
 
+from nir_plc.adaptive import AdaptiveRedundancyController, RedundancyPlan
 from nir_plc.arq import (
     DeliveryError,
     DeliveryResult,
@@ -30,6 +31,7 @@ from nir_plc.fountain import XorFountainDecoder, XorFountainEncoder, XorSymbol
 from nir_plc.fountain_benchmark import FountainTrialResult, run_fountain_trial
 from nir_plc.framing import Frame, FrameError, decode_frame, encode_frame
 from nir_plc.metrics import TransferMetrics
+from nir_plc.observability import log_event, sanitize_event_value
 from nir_plc.trace import TraceEvent, TraceReplayChannel
 from nir_plc.transport import (
     Fragment,
@@ -41,6 +43,7 @@ from nir_plc.transport import (
 )
 
 __all__ = [
+    "AdaptiveRedundancyController",
     "BenchmarkCase",
     "ChannelConfig",
     "DeliveryError",
@@ -55,6 +58,7 @@ __all__ = [
     "FrameError",
     "MessageReassembler",
     "ReassemblyError",
+    "RedundancyPlan",
     "SelectiveRepeatARQ",
     "SimulatedChannel",
     "StopAndWaitARQ",
@@ -74,6 +78,8 @@ __all__ = [
     "encode_generation_symbol",
     "encode_frame",
     "fragment_message",
+    "log_event",
+    "sanitize_event_value",
     "render_benchmark_report",
     "run_fountain_trial",
 ]
