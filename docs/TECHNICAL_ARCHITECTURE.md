@@ -54,7 +54,7 @@ EMC, conducted/radiated emissions, coexistence with radio services, electrical s
 - Evaluate LDPC only where supported by the PHY or a feasible custom implementation. Avoid blindly stacking application-level LDPC on top of modem FEC.
 - Benchmark RaptorQ/LT-style fountain coding for burst loss and multi-packet recovery against simpler selective ARQ and hybrid schemes. Rateless coding is optional and must justify its throughput/latency cost.
 - Use soft information/LLR combining only when the modem exposes calibrated soft bits or the custom receiver owns the PHY.
-- Use bounded decoding windows, explicit memory/CPU budgets, 64-bit transport session identifiers, generation identifiers, duplicate suppression, and expiry.
+- Use bounded decoding windows, explicit memory/CPU budgets, 64-bit transport session identifiers, 32-bit FEC generation identifiers, duplicate suppression, and expiry. FEC symbols carry their generation ID; stale-generation symbols are rejected before decoder delivery.
 - Adapt redundancy from measured delivery feedback, not prediction of future interference.
 - Never promise recovery when information is insufficient or the channel is unavailable.
 
@@ -67,6 +67,8 @@ EMC, conducted/radiated emissions, coexistence with radio services, electrical s
 ### E. Transport and application
 - Provide a stable bidirectional endpoint API independent of modem vendor.
 - Scope fragment reassembly and replay suppression to a 64-bit session identifier carried in fragment metadata; reject frames from any other session before allocating state.
+- FEC symbol envelopes carry a 32-bit generation identifier, independent of the 32-bit frame sequence number, so delayed symbols cannot be mixed across generations.
+- Stop-and-wait sequence numbers use unsigned 32-bit wraparound; retries retain the same sequence until delivery succeeds.
 - Support reliable streams and datagrams with explicit deadlines/QoS classes.
 - Separate delivery success from deadline success; bound retries and expose timeout/outage status.
 - Include flow control, congestion/backpressure, reconnect/session resumption, and durable transfer checkpoints.
