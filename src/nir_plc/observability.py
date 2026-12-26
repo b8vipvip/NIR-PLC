@@ -5,8 +5,8 @@ from __future__ import annotations
 import json
 import logging
 import re
-from math import isfinite
 from collections.abc import Mapping
+from math import isfinite
 from typing import Any
 
 _SENSITIVE_KEY = re.compile(
