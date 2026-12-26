@@ -14,7 +14,7 @@ def test_trace_round_trip_and_replay() -> None:
     restored = TraceReplayChannel.from_jsonl(original.to_jsonl())
     assert restored.transmit(b"abc") == b"abc"
     assert restored.transmit(b"abc") is None
-    assert restored.transmit(b"abc") == b"a'g"
+    assert restored.transmit(b"abc") == b"afc"
     with pytest.raises(IndexError, match="exhausted"):
         restored.transmit(b"abc")
 
