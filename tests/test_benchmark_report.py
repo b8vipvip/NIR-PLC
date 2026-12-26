@@ -66,7 +66,6 @@ def test_case_and_report_reject_invalid_identity() -> None:
         build_benchmark_report((), project_version=" ")
 
 
-
 def test_report_includes_per_run_resource_data_and_aggregate_distributions() -> None:
     case = BenchmarkCase(
         name="repeatable-case",
