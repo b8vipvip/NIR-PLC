@@ -36,9 +36,7 @@ class XorFountainEncoder:
         return len(self.blocks)
 
     def systematic_symbols(self) -> tuple[XorSymbol, ...]:
-        return tuple(
-            XorSymbol(1 << index, block) for index, block in enumerate(self.blocks)
-        )
+        return tuple(XorSymbol(1 << index, block) for index, block in enumerate(self.blocks))
 
     def next_symbol(self) -> XorSymbol:
         """Generate a non-zero random coefficient vector and its XOR payload."""
@@ -118,7 +116,5 @@ class XorFountainDecoder:
 
     def recover(self) -> tuple[bytes, ...]:
         if not self.complete:
-            raise RuntimeError(
-                f"generation incomplete: rank {self.rank}/{self.source_count}"
-            )
+            raise RuntimeError(f"generation incomplete: rank {self.rank}/{self.source_count}")
         return tuple(self._basis[index].payload for index in range(self.source_count))
