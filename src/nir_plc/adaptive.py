@@ -30,6 +30,14 @@ class AdaptiveRedundancyController:
     max_additional_symbols: int = 4096
 
     def __post_init__(self) -> None:
+        if isinstance(self.safety_margin, bool) or not isinstance(
+            self.safety_margin, (int, float)
+        ):
+            raise ValueError("safety_margin must be a finite number")
+        if isinstance(self.max_erasure_rate, bool) or not isinstance(
+            self.max_erasure_rate, (int, float)
+        ):
+            raise ValueError("max_erasure_rate must be a finite number")
         if not isfinite(self.safety_margin) or self.safety_margin < 1.0:
             raise ValueError("safety_margin must be finite and at least 1.0")
         if (
