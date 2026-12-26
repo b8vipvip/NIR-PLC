@@ -47,6 +47,8 @@ def test_trial_rejects_invalid_inputs() -> None:
         run_fountain_trial((), SimulatedChannel(), max_symbols=5)
     with pytest.raises(ValueError):
         run_fountain_trial(BLOCKS, SimulatedChannel(), max_symbols=0)
+    with pytest.raises(ValueError, match="same non-zero length"):
+        run_fountain_trial((b"a", b"bb"), SimulatedChannel(), max_symbols=2)
 
 
 
