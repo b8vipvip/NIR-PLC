@@ -1,5 +1,6 @@
 import pytest
 
+from nir_plc.adaptive import AdaptiveRedundancyController
 from nir_plc.channel import ChannelConfig, SimulatedChannel
 from nir_plc.fec import XorFountainStrategy
 from nir_plc.fountain_benchmark import run_fountain_trial
@@ -128,3 +129,32 @@ def test_xor_fec_strategy_exposes_wire_ready_symbol_bytes() -> None:
 
     assert decoder.complete
     assert decoder.recover() == BLOCKS
+
+
+
+class _DropFirstTwoPackets:
+    def __init__(self) -> None:
+        self._calls = 0
+
+    def transmit(self, data: bytes) -> bytes | None:
+        self._calls += 1
+        return None if self._calls <= 2 else data
+
+
+def test_fountain_trial_uses_bounded_adaptive_repair_budget() -> None:
+    controller = AdaptiveRedundancyController(
+        safety_margin=1.25,
+        max_erasure_rate=0.9,
+        max_additional_symbols=5,
+    )
+    result = run_fountain_trial(
+        BLOCKS,
+        _DropFirstTwoPackets(),
+        max_symbols=20,
+        seed=17,
+        adaptive_controller=controller,
+    )
+
+    assert result.adaptive_additional_symbols == 5
+    assert result.transmitted_symbols <= len(BLOCKS) + 5
+    assert result.transmitted_symbols > len(BLOCKS)
