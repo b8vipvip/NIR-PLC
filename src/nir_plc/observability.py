@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import logging
 import re
+from math import isfinite
 from collections.abc import Mapping
 from typing import Any
 
@@ -39,6 +40,8 @@ def sanitize_event_value(value: Any, *, key: str = "") -> Any:
         return "[REDACTED_BYTES]"
     if isinstance(value, str):
         return _redact_string(value)
+    if isinstance(value, float) and not isfinite(value):
+        return "[NON_FINITE]"
     if value is None or isinstance(value, (bool, int, float)):
         return value
     return f"[UNSERIALIZABLE:{type(value).__name__}]"
