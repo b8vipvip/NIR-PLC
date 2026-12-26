@@ -1,3 +1,5 @@
+import json
+
 import pytest
 
 from nir_plc.transport import (
@@ -210,3 +212,126 @@ def test_session_identifier_validates_unsigned_64_bit_bounds() -> None:
         MessageReassembler(session_id=1 << 64)
     with pytest.raises(FrameError, match="unsigned 64-bit"):
         encode_fragment(Fragment(1, 0, 1, b"x", session_id=1 << 64))
+
+
+
+def test_reassembly_checkpoint_round_trip_resumes_incomplete_message() -> None:
+    now = [100.0]
+    wire = _wire_fragments(71, b"restart-safe-message", 4, session_id=700)
+    receiver = MessageReassembler(session_id=700, clock=lambda: now[0])
+    assert receiver.add(wire[0]) is None
+    assert receiver.add(wire[2]) is None
+    assert receiver.add(wire[2]) is None
+    now[0] = 103.0
+
+    checkpoint = json.loads(json.dumps(receiver.checkpoint()))
+    assert "created_at" not in json.dumps(checkpoint)
+    assert checkpoint["assemblies"][0]["remaining_ttl_seconds"] == 27.0
+
+    restored_clock = [500.0]
+    restored = MessageReassembler(session_id=700, clock=lambda: restored_clock[0])
+    restored.restore_checkpoint(checkpoint)
+
+    assert restored.inflight_messages == 1
+    assert restored.buffered_bytes == len(b"restart-safe-")
+    assert restored.add(wire[1]) is None
+    assert restored.add(wire[3]) is None
+    assert restored.add(wire[4]) is None
+    assert restored.add(wire[4]) is None
+    assert restored.add(wire[5]) == (71, b"restart-safe-message")
+    assert all(restored.add(frame) is None for frame in wire)
+    assert restored.buffered_bytes == 0
+
+
+def test_reassembly_checkpoint_preserves_completed_replay_cache() -> None:
+    now = [20.0]
+    receiver = MessageReassembler(session_id=12, clock=lambda: now[0])
+    wire = _wire_fragments(72, b"completed", 32, session_id=12)
+    assert receiver.add(wire[0]) == (72, b"completed")
+
+    checkpoint = json.loads(json.dumps(receiver.checkpoint()))
+    restored = MessageReassembler(session_id=12, clock=lambda: 200.0)
+    restored.restore_checkpoint(checkpoint)
+
+    assert restored.add(wire[0]) is None
+    assert restored.inflight_messages == 0
+    assert restored.buffered_bytes == 0
+
+
+def test_reassembly_checkpoint_does_not_extend_remaining_ttl_after_restart() -> None:
+    first_clock = [10.0]
+    wire = _wire_fragments(73, b"ttl-bound", 3)
+    receiver = MessageReassembler(max_message_age_seconds=10.0, clock=lambda: first_clock[0])
+    assert receiver.add(wire[0]) is None
+    first_clock[0] = 14.0
+    checkpoint = json.loads(json.dumps(receiver.checkpoint()))
+
+    restored_clock = [100.0]
+    restored = MessageReassembler(
+        max_message_age_seconds=10.0,
+        clock=lambda: restored_clock[0],
+    )
+    restored.restore_checkpoint(checkpoint)
+    restored_clock[0] = 105.99
+    assert restored.expire() == ()
+    restored_clock[0] = 106.0
+    assert restored.expire() == (73,)
+    assert restored.buffered_bytes == 0
+
+
+def test_invalid_reassembly_checkpoint_is_transactional() -> None:
+    now = [0.0]
+    original = MessageReassembler(session_id=9, clock=lambda: now[0])
+    wire = _wire_fragments(74, b"transactional", 4, session_id=9)
+    assert original.add(wire[0]) is None
+    valid = json.loads(json.dumps(original.checkpoint()))
+
+    invalid_states = []
+    unknown = json.loads(json.dumps(valid))
+    unknown["unexpected"] = True
+    invalid_states.append(unknown)
+
+    wrong_session = json.loads(json.dumps(valid))
+    wrong_session["session_id"] = 10
+    invalid_states.append(wrong_session)
+
+    malformed_hex = json.loads(json.dumps(valid))
+    malformed_hex["assemblies"][0]["fragments"][0]["payload_hex"] = "zz"
+    invalid_states.append(malformed_hex)
+
+    oversized = json.loads(json.dumps(valid))
+    oversized["assemblies"][0]["remaining_ttl_seconds"] = 31.0
+    invalid_states.append(oversized)
+
+    duplicate_index = json.loads(json.dumps(valid))
+    duplicate_index["assemblies"][0]["fragments"].append(
+        dict(duplicate_index["assemblies"][0]["fragments"][0])
+    )
+    invalid_states.append(duplicate_index)
+
+    receiver = MessageReassembler(session_id=9, clock=lambda: 500.0)
+    for state in invalid_states:
+        with pytest.raises(ValueError):
+            receiver.restore_checkpoint(state)
+        assert receiver.inflight_messages == 0
+        assert receiver.buffered_bytes == 0
+
+
+def test_reassembly_checkpoint_enforces_receiver_limits_and_empty_restore_target() -> None:
+    source = MessageReassembler(max_buffered_bytes=8)
+    wire = _wire_fragments(75, b"payload", 3)
+    assert source.add(wire[0]) is None
+    checkpoint = json.loads(json.dumps(source.checkpoint()))
+
+    limited = MessageReassembler(max_buffered_bytes=2)
+    with pytest.raises(ValueError, match="buffer limit"):
+        limited.restore_checkpoint(checkpoint)
+    assert limited.inflight_messages == 0
+    assert limited.buffered_bytes == 0
+
+    occupied = MessageReassembler()
+    assert occupied.add(_wire_fragments(76, b"xx", 1)[0]) == (76, b"xx")
+    with pytest.raises(ValueError, match="empty reassembler"):
+        occupied.restore_checkpoint(
+            {"checkpoint_version": 1, "session_id": 0, "assemblies": [], "completed_ids": []}
+        )
