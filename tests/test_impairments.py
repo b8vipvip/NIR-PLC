@@ -80,6 +80,9 @@ def test_impulse_noise_has_a_hard_packet_duration_and_reproducible_outcomes() ->
     assert first.impulse_events == 2
     assert first.impulse_affected_packets == 5
     assert first.dropped == 5
+    assert first.impulse_active
+    assert first.transmit(b"x") is None
+    assert first.impulse_affected_packets == 6
     assert not first.impulse_active
 
 
