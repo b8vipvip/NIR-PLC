@@ -119,7 +119,6 @@ class XorFountainDecoder:
             raise RuntimeError(f"generation incomplete: rank {self.rank}/{self.source_count}")
         return tuple(self._basis[index].payload for index in range(self.source_count))
 
-
     def checkpoint(self) -> dict[str, object]:
         """Return a versioned JSON-compatible snapshot of the current decoder basis."""
         return {
