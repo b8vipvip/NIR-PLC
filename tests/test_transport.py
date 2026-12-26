@@ -214,7 +214,6 @@ def test_session_identifier_validates_unsigned_64_bit_bounds() -> None:
         encode_fragment(Fragment(1, 0, 1, b"x", session_id=1 << 64))
 
 
-
 def test_reassembly_checkpoint_round_trip_resumes_incomplete_message() -> None:
     now = [100.0]
     wire = _wire_fragments(71, b"restart-safe-message", 4, session_id=700)
