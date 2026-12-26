@@ -93,6 +93,8 @@ __all__ = [
     "log_event",
     "measure_call",
     "sanitize_event_value",
+    "summarize_repeated_runs",
+    "summarize_samples",
     "render_benchmark_report",
     "run_fountain_trial",
 ]
