@@ -17,6 +17,13 @@ from nir_plc.benchmark_report import (
     build_benchmark_report,
     render_benchmark_report,
 )
+from nir_plc.benchmark_statistics import (
+    RepeatedRunSummary,
+    SampleDistribution,
+    bootstrap_mean_confidence_interval,
+    summarize_repeated_runs,
+    summarize_samples,
+)
 from nir_plc.channel import ChannelConfig, SimulatedChannel
 from nir_plc.config import ProtocolConfig
 from nir_plc.fec import (
@@ -32,6 +39,7 @@ from nir_plc.fountain_benchmark import FountainTrialResult, run_fountain_trial
 from nir_plc.framing import Frame, FrameError, decode_frame, encode_frame
 from nir_plc.metrics import TransferMetrics
 from nir_plc.observability import log_event, sanitize_event_value
+from nir_plc.resource_measurement import ResourceMeasurement, measure_call
 from nir_plc.trace import TraceEvent, TraceReplayChannel
 from nir_plc.transport import (
     Fragment,
@@ -53,6 +61,9 @@ __all__ = [
     "FecStrategy",
     "FountainTrialResult",
     "ProtocolConfig",
+    "RepeatedRunSummary",
+    "ResourceMeasurement",
+    "SampleDistribution",
     "Fragment",
     "Frame",
     "FrameError",
@@ -70,6 +81,7 @@ __all__ = [
     "XorFountainEncoder",
     "XorFountainStrategy",
     "XorSymbol",
+    "bootstrap_mean_confidence_interval",
     "build_benchmark_report",
     "decode_fragment",
     "decode_generation_symbol",
@@ -79,7 +91,10 @@ __all__ = [
     "encode_frame",
     "fragment_message",
     "log_event",
+    "measure_call",
     "sanitize_event_value",
+    "summarize_repeated_runs",
+    "summarize_samples",
     "render_benchmark_report",
     "run_fountain_trial",
 ]

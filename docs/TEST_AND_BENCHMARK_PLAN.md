@@ -95,3 +95,13 @@ Seeds and iteration bounds are fixed in tests so failures are reproducible. Thes
 - Exercise adaptive repair budgeting using deterministic observations; verify erasure-aware estimates and hard symbol caps in the fountain trial runner.
 - Verify structured JSON events redact nested secret fields, bearer/API token patterns, byte buffers, and payload-like fields.
 - Checkpoint formats and logs remain software-only research primitives; do not treat them as a security-reviewed persistence or telemetry standard.
+
+
+## Repeated-run distributions and resource provenance
+
+- Keep one machine-readable case record per seed, including channel configuration and explicit failure reason when a run does not complete.
+- Aggregate all run slots; failed/incomplete runs remain counted and are never silently omitted.
+- Report sample count, mean, median, p95, minimum and maximum for goodput, delivery ratio, attempt-success ratio, and available per-run p95 latency.
+- Report a deterministic percentile-bootstrap 95% confidence interval for mean application goodput, with the bootstrap seed and resample count fixed by the caller.
+- Measure wall time, process CPU time and Python traced peak allocations separately. Traced memory is not RSS and does not include native allocations.
+- Benchmark report schema version 2 includes per-run resource measurements and named aggregate summaries.
