@@ -23,11 +23,13 @@ class SampleDistribution:
 @dataclass(frozen=True, slots=True)
 class RepeatedRunSummary:
     run_count: int
-    goodput_bps: SampleDistribution
-    delivery_ratio: SampleDistribution
-    attempt_success_ratio: SampleDistribution
+    successful_run_count: int
+    failed_run_count: int
+    goodput_bps: SampleDistribution | None
+    delivery_ratio: SampleDistribution | None
+    attempt_success_ratio: SampleDistribution | None
     p95_latency_ms: SampleDistribution | None
-    goodput_mean_ci95: tuple[float, float]
+    goodput_mean_ci95: tuple[float, float] | None
 
 
 def _validated_samples(samples: tuple[float, ...]) -> tuple[float, ...]:
@@ -83,19 +85,32 @@ def summarize_samples(samples: tuple[float, ...]) -> SampleDistribution:
 
 
 def summarize_repeated_runs(
-    runs: tuple[TransferMetrics, ...],
+    runs: tuple[TransferMetrics | None, ...],
     *,
     seed: int = 0,
     bootstrap_resamples: int = 2000,
 ) -> RepeatedRunSummary:
-    """Aggregate every supplied run; callers must not silently omit failures."""
+    """Aggregate all run slots and explicitly count failed/incomplete outcomes."""
     if not runs:
-        raise ValueError("at least one completed run is required")
-    goodput = tuple(run.goodput_bps for run in runs)
-    delivery = tuple(run.delivery_ratio for run in runs)
-    success = tuple(run.attempt_success_ratio for run in runs)
+        raise ValueError("at least one run outcome is required")
+    completed = tuple(run for run in runs if run is not None)
+    if not completed:
+        return RepeatedRunSummary(
+            run_count=len(runs),
+            successful_run_count=0,
+            failed_run_count=len(runs),
+            goodput_bps=None,
+            delivery_ratio=None,
+            attempt_success_ratio=None,
+            p95_latency_ms=None,
+            goodput_mean_ci95=None,
+        )
+
+    goodput = tuple(run.goodput_bps for run in completed)
+    delivery = tuple(run.delivery_ratio for run in completed)
+    success = tuple(run.attempt_success_ratio for run in completed)
     latency = tuple(
-        value for run in runs if (value := run.latency_percentile_ms(95)) is not None
+        value for run in completed if (value := run.latency_percentile_ms(95)) is not None
     )
     interval = bootstrap_mean_confidence_interval(
         goodput,
@@ -104,6 +119,8 @@ def summarize_repeated_runs(
     )
     return RepeatedRunSummary(
         run_count=len(runs),
+        successful_run_count=len(completed),
+        failed_run_count=len(runs) - len(completed),
         goodput_bps=summarize_samples(goodput),
         delivery_ratio=summarize_samples(delivery),
         attempt_success_ratio=summarize_samples(success),
