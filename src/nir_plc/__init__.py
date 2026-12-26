@@ -6,7 +6,9 @@ It does not control or connect to mains-powered hardware.
 
 from nir_plc.arq import DeliveryError, DeliveryResult, StopAndWaitARQ
 from nir_plc.channel import ChannelConfig, SimulatedChannel
+from nir_plc.fountain import XorFountainDecoder, XorFountainEncoder, XorSymbol
 from nir_plc.framing import Frame, FrameError, decode_frame, encode_frame
+from nir_plc.metrics import TransferMetrics
 
 __all__ = [
     "ChannelConfig",
@@ -16,6 +18,10 @@ __all__ = [
     "FrameError",
     "SimulatedChannel",
     "StopAndWaitARQ",
+    "TransferMetrics",
+    "XorFountainDecoder",
+    "XorFountainEncoder",
+    "XorSymbol",
     "decode_frame",
     "encode_frame",
 ]
