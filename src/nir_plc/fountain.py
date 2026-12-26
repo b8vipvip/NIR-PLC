@@ -118,3 +118,73 @@ class XorFountainDecoder:
         if not self.complete:
             raise RuntimeError(f"generation incomplete: rank {self.rank}/{self.source_count}")
         return tuple(self._basis[index].payload for index in range(self.source_count))
+
+
+    def checkpoint(self) -> dict[str, object]:
+        """Return a versioned JSON-compatible snapshot of the current decoder basis."""
+        return {
+            "checkpoint_version": 1,
+            "source_count": self.source_count,
+            "block_size": self.block_size,
+            "basis": [
+                {
+                    "pivot": pivot,
+                    "coefficient_mask": symbol.coefficient_mask,
+                    "payload_hex": symbol.payload.hex(),
+                }
+                for pivot, symbol in sorted(self._basis.items())
+            ],
+        }
+
+    @classmethod
+    def from_checkpoint(cls, checkpoint: object) -> XorFountainDecoder:
+        """Restore a decoder from untrusted JSON data without using pickle."""
+        if not isinstance(checkpoint, dict):
+            raise ValueError("decoder checkpoint must be an object")
+        expected_keys = {"checkpoint_version", "source_count", "block_size", "basis"}
+        if set(checkpoint) != expected_keys:
+            raise ValueError("decoder checkpoint has missing or unknown fields")
+        version = checkpoint["checkpoint_version"]
+        source_count = checkpoint["source_count"]
+        block_size = checkpoint["block_size"]
+        basis = checkpoint["basis"]
+        if type(version) is not int or version != 1:
+            raise ValueError("unsupported decoder checkpoint version")
+        if type(source_count) is not int or type(block_size) is not int:
+            raise ValueError("checkpoint dimensions must be integers")
+        decoder = cls(source_count, block_size)
+        if not isinstance(basis, list) or len(basis) > source_count:
+            raise ValueError("checkpoint basis must be a bounded list")
+        seen_pivots: set[int] = set()
+        for row in basis:
+            if not isinstance(row, dict) or set(row) != {
+                "pivot",
+                "coefficient_mask",
+                "payload_hex",
+            }:
+                raise ValueError("checkpoint basis row has missing or unknown fields")
+            pivot = row["pivot"]
+            mask = row["coefficient_mask"]
+            payload_hex = row["payload_hex"]
+            if type(pivot) is not int or type(mask) is not int:
+                raise ValueError("checkpoint pivot and mask must be integers")
+            if pivot in seen_pivots or not 0 <= pivot < source_count:
+                raise ValueError("checkpoint contains duplicate or invalid pivot")
+            if type(payload_hex) is not str:
+                raise ValueError("checkpoint payload must be hexadecimal text")
+            try:
+                payload = bytes.fromhex(payload_hex)
+            except ValueError as exc:
+                raise ValueError("checkpoint payload is not valid hexadecimal") from exc
+            if len(payload) != block_size:
+                raise ValueError("checkpoint payload has the wrong block size")
+            if mask <= 0 or mask >> source_count or not mask & (1 << pivot):
+                raise ValueError("checkpoint coefficient mask is invalid for its pivot")
+            seen_pivots.add(pivot)
+            if decoder.add(XorSymbol(mask, payload)) is not True:
+                raise ValueError("checkpoint contains a dependent or inconsistent basis row")
+            if pivot not in decoder._basis:
+                raise ValueError("checkpoint pivot does not match its reduced row")
+        if set(decoder._basis) != seen_pivots:
+            raise ValueError("checkpoint basis is not in canonical reduced form")
+        return decoder
