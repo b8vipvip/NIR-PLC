@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-from collections.abc import Iterable
 from typing import Protocol
 
 from nir_plc.fountain import XorFountainDecoder, XorFountainEncoder, XorSymbol
