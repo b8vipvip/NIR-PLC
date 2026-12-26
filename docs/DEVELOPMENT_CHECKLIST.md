@@ -10,7 +10,7 @@ Use this checklist in implementation issues and pull requests. Check an item onl
 - [ ] Add full reproducible lockfile/build provenance.
 - [x] Add strict versioned ProtocolConfig parsing, JSON Schema v1, deterministic serialization, and validated reassembler/ARQ factories.
 - [x] Add structured JSON event logging with recursive sensitive-key, token-pattern, and payload redaction.
-- [x] Add versioned JSON benchmark report with environment, seed, channel config and application metrics.
+- [x] Add versioned JSON benchmark report with per-run seed/configuration, repeated-run distributions, deterministic bootstrap confidence intervals, and resource provenance.
 
 ## Protocol core
 - [x] Define initial versioned frame header and payload format.
