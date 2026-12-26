@@ -75,6 +75,16 @@ def test_reassembly_enforces_memory_and_inflight_limits() -> None:
     assert receiver.buffered_bytes == 0
 
 
+def test_buffer_rejection_does_not_reserve_an_inflight_slot() -> None:
+    receiver = MessageReassembler(max_buffered_bytes=1, max_inflight_messages=1)
+    too_large = encode_fragment(Fragment(10, 0, 2, b"xx"))
+    with pytest.raises(ReassemblyError, match="buffer limit"):
+        receiver.add(too_large)
+    assert receiver.inflight_messages == 0
+    assert receiver.buffered_bytes == 0
+    assert receiver.add(encode_fragment(Fragment(11, 0, 1, b"y"))) == (11, b"y")
+
+
 def test_reassembly_rejects_conflicts_and_inconsistent_metadata() -> None:
     receiver = MessageReassembler()
     original = encode_fragment(Fragment(4, 0, 2, b"aa"))
