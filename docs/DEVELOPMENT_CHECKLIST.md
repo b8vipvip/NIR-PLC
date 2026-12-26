@@ -1,6 +1,6 @@
 # NIR-PLC Development Checklist
 
-Use this checklist in implementation issues and pull requests. Check an item only when code, tests, and evidence are committed. CI is currently awaiting a fresh passing run; checked implementation items do not imply that the full CI gate has passed.
+Use this checklist in implementation issues and pull requests. Check an item only when code, tests, and evidence are committed. CI is currently being rerun after a Ruff import-order fix; checked implementation items do not imply that the full CI gate has passed.
 
 ## Repository and engineering foundation
 - [x] Record provisional Python software-baseline and hardware-neutral PHY decision in ADR 0001.
@@ -20,8 +20,9 @@ Use this checklist in implementation issues and pull requests. Check an item onl
 - [x] Implement frame CRC32 validation.
 - [x] Add initial sequence-based duplicate suppression in the windowed ARQ simulator.
 - [x] Reject conflicting duplicate fragments and inconsistent fragment metadata.
-- [ ] Implement expiry/deadline semantics for abandoned incomplete messages.
-- [x] Add malformed-frame and boundary unit tests.
+- [x] Expire incomplete assemblies after a configurable monotonic deadline and release all buffered memory.
+- [x] Ensure duplicate fragments do not refresh the assembly lifetime.
+- [x] Add malformed-frame, expiry, replay and resource-boundary unit tests.
 - [ ] Add fuzz and property-based tests.
 
 ## Reliability and coding
