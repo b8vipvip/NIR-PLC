@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import os
 import platform
 from importlib.metadata import PackageNotFoundError, version
 from pathlib import Path
@@ -17,6 +18,7 @@ _INCLUDED_PATHS = (
     "docs",
     "config",
     "schemas",
+    ".github/workflows",
     "pyproject.toml",
     "README.md",
     "requirements-build.txt",
@@ -89,8 +91,6 @@ def main() -> None:
     parser.add_argument("--revision", default=None)
     parser.add_argument("--output", type=Path, default=Path("build-provenance.json"))
     args = parser.parse_args()
-    import os
-
     revision = args.revision or os.environ.get("GITHUB_SHA")
     manifest = build_provenance(args.root, source_revision=revision or "")
     args.output.write_text(render_provenance(manifest), encoding="utf-8")
