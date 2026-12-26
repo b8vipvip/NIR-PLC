@@ -12,9 +12,7 @@ from nir_plc.transport import (
 def _wire_fragments(message_id: int, payload: bytes, chunk_size: int) -> list[bytes]:
     return [
         encode_fragment(fragment)
-        for fragment in fragment_message(
-            message_id, payload, fragment_payload_size=chunk_size
-        )
+        for fragment in fragment_message(message_id, payload, fragment_payload_size=chunk_size)
     ]
 
 
@@ -167,6 +165,4 @@ def test_fragmenter_and_reassembler_reject_invalid_bounds() -> None:
     with pytest.raises(ValueError):
         MessageReassembler(max_fragments=65536)
     with pytest.raises(ReassemblyError, match="fragment count"):
-        MessageReassembler(max_fragments=1).add(
-            encode_fragment(Fragment(9, 0, 2, b"x"))
-        )
+        MessageReassembler(max_fragments=1).add(encode_fragment(Fragment(9, 0, 2, b"x")))
