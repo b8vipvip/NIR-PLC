@@ -1,6 +1,6 @@
 import pytest
 
-from nir_plc.fountain import XorFountainDecoder, XorFountainEncoder
+from nir_plc.fountain import XorFountainDecoder, XorFountainEncoder, XorSymbol
 
 
 def test_systematic_symbols_recover_original_generation() -> None:
@@ -18,8 +18,8 @@ def test_random_linear_symbols_recover_without_all_systematic_packets() -> None:
     encoder = XorFountainEncoder(blocks, seed=2026)
     decoder = XorFountainDecoder(source_count=len(blocks), block_size=4)
     # Skip systematic symbols 1 and 3; add enough seeded equations to reach full rank.
-    for symbol in (encoder.systematic_symbols()[0], encoder.systematic_symbols()[2],
-                   encoder.systematic_symbols()[4]):
+    systematic = encoder.systematic_symbols()
+    for symbol in (systematic[0], systematic[2], systematic[4]):
         decoder.add(symbol)
     for _ in range(30):
         if decoder.complete:
@@ -34,9 +34,9 @@ def test_decoder_rejects_invalid_symbols_and_incomplete_recovery() -> None:
     with pytest.raises(RuntimeError):
         decoder.recover()
     with pytest.raises(ValueError):
-        decoder.add(type("Symbol", (), {"coefficient_mask": 4, "payload": b"aa"})())
+        decoder.add(XorSymbol(coefficient_mask=4, payload=b"aa"))
     with pytest.raises(ValueError):
-        decoder.add(type("Symbol", (), {"coefficient_mask": 1, "payload": b"a"})())
+        decoder.add(XorSymbol(coefficient_mask=1, payload=b"a"))
 
 
 def test_encoder_requires_equal_nonempty_blocks() -> None:
