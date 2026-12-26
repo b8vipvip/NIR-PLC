@@ -2,6 +2,7 @@ import pytest
 
 from nir_plc.transport import (
     Fragment,
+    FrameError,
     MessageReassembler,
     ReassemblyError,
     encode_fragment,
@@ -9,10 +10,14 @@ from nir_plc.transport import (
 )
 
 
-def _wire_fragments(message_id: int, payload: bytes, chunk_size: int) -> list[bytes]:
+def _wire_fragments(
+    message_id: int, payload: bytes, chunk_size: int, *, session_id: int = 0
+) -> list[bytes]:
     return [
         encode_fragment(fragment)
-        for fragment in fragment_message(message_id, payload, fragment_payload_size=chunk_size)
+        for fragment in fragment_message(
+            message_id, payload, fragment_payload_size=chunk_size, session_id=session_id
+        )
     ]
 
 
@@ -166,3 +171,43 @@ def test_fragmenter_and_reassembler_reject_invalid_bounds() -> None:
         MessageReassembler(max_fragments=65536)
     with pytest.raises(ReassemblyError, match="fragment count"):
         MessageReassembler(max_fragments=1).add(encode_fragment(Fragment(9, 0, 2, b"x")))
+
+
+
+def test_fragment_session_id_round_trips_and_isolates_replay_state() -> None:
+    session_a = _wire_fragments(7, b"session A", 4, session_id=1001)
+    session_b = _wire_fragments(7, b"session B", 4, session_id=2002)
+    receiver_a = MessageReassembler(session_id=1001)
+    receiver_b = MessageReassembler(session_id=2002)
+
+    result_a = None
+    for frame in session_a:
+        result_a = receiver_a.add(frame)
+    result_b = None
+    for frame in session_b:
+        result_b = receiver_b.add(frame)
+
+    assert result_a == (7, b"session A")
+    assert result_b == (7, b"session B")
+    assert all(receiver_a.add(frame) is None for frame in session_a)
+    assert all(receiver_b.add(frame) is None for frame in session_b)
+
+
+def test_reassembler_rejects_foreign_session_before_reserving_state() -> None:
+    foreign = _wire_fragments(8, b"foreign payload", 4, session_id=99)
+    receiver = MessageReassembler(session_id=100)
+
+    with pytest.raises(ReassemblyError, match="session_id"):
+        receiver.add(foreign[0])
+
+    assert receiver.inflight_messages == 0
+    assert receiver.buffered_bytes == 0
+
+
+def test_session_identifier_validates_unsigned_64_bit_bounds() -> None:
+    with pytest.raises(ValueError, match="unsigned 64-bit"):
+        fragment_message(1, b"x", fragment_payload_size=1, session_id=-1)
+    with pytest.raises(ValueError, match="unsigned 64-bit"):
+        MessageReassembler(session_id=1 << 64)
+    with pytest.raises(FrameError, match="unsigned 64-bit"):
+        encode_fragment(Fragment(1, 0, 1, b"x", session_id=1 << 64))
