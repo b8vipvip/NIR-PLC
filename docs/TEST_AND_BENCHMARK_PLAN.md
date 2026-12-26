@@ -140,3 +140,13 @@ This validates repeatability within the same runner/Python environment only. It 
 - Unsupported decoders receive no soft observations.
 - The adapter enforces both observation-count and per-observation byte limits.
 - The adapter delegates combining semantics to the hardware/decoder implementation; it does not invent LLRs or imply modem-native HARQ support.
+
+
+## Transport restart and reassembly checkpoint regression
+
+- Checkpoint only incomplete message fragments, session identity, bounded completed-message replay cache, and remaining TTL.
+- Never persist monotonic timestamps. Restore rebases remaining TTL onto the new process monotonic clock, so restart cannot extend an incomplete message's original lifetime.
+- Restore into a newly constructed empty reassembler. All resource limits and expected session identity come from that receiver instance, not from checkpoint data.
+- Validate exact schema/version, IDs, fragment counts/indexes, canonical hex payloads, aggregate message/buffer/in-flight/cache limits, and remaining TTL before committing any state.
+- Exercise JSON serialization round-trips, continuation to exact message bytes, duplicate suppression, completion replay suppression, TTL expiry after restart, and transactional rejection of malformed/oversized state.
+- Persisted state is untrusted input; use JSON-compatible primitives only and never pickle or executable deserialization.

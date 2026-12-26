@@ -152,3 +152,8 @@ The software simulator offers independent and burst loss plus seeded Gilbert–E
 ## Optional soft-information contract
 
 Incremental redundancy is exposed through an optional decoder capability. A decoder must explicitly advertise support and accept opaque soft-information observations. The adapter enforces observation-count and byte limits and declines unsupported decoders. It does not define a modem LLR representation or claim that any current hardware supports soft combining.
+
+
+## Transport restart and checkpoint safety
+
+The message reassembler can checkpoint incomplete assemblies and the bounded completed-ID replay cache as JSON-compatible primitives. A checkpoint records remaining assembly TTL, not a monotonic timestamp. Restore rebases that remaining duration onto the new process's monotonic clock and uses the newly constructed receiver's session and resource limits. Restore is transactional: all fields, payload encodings, fragment indexes, TTLs, and aggregate resource limits are validated before state mutation. Checkpoints are untrusted data and are never deserialized as executable objects.

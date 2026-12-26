@@ -33,6 +33,10 @@ The first physical validation scenario is a 100 m household power-line path with
 - [Protocol configuration example](config/protocol.example.json)
 - [Protocol configuration JSON Schema v1](schemas/protocol-config.v1.schema.json)
 
+## Transport restart
+
+The bounded message reassembler supports versioned JSON-compatible checkpoint/restore of incomplete fragments and the completed-message replay cache. It stores remaining TTL rather than process-local monotonic timestamps and restores only into an empty receiver whose session and resource limits are explicitly configured. Restore validates all persisted fields before mutating state.
+
 ## Software channel research
 
 The simulator includes seeded Gilbert–Elliott correlated loss, bounded impulsive-noise events, and a time-varying frequency-selective packet abstraction. The latter requires explicit abstract occupied-band indices and is not a waveform or calibrated PLC model. Optional soft-information forwarding is exposed only when a decoder explicitly advertises support and is protected by observation and byte budgets.
