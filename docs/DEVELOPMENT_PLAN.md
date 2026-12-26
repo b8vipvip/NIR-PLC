@@ -17,7 +17,8 @@ Acceptance:
 - Clean checkout builds and runs tests.
 - Benchmark output has machine-readable JSON plus human-readable summary.
 - No performance claim lacks a reproducible test definition.
-- Each CI build publishes a manifest identifying its source revision and hashed inputs; bit-for-bit artifact reproducibility remains a separately tested gate.
+- Each CI build publishes a manifest identifying its source revision and hashed inputs.
+- CI compares two clean wheel builds within each supported Python environment; cross-platform reproducibility and a full transitive lock remain open.
 
 ## Milestone 1 — Channel simulator and coding baseline
 
