@@ -4,8 +4,8 @@ from __future__ import annotations
 
 import json
 from dataclasses import asdict, dataclass
+from collections.abc import Mapping
 from math import isfinite
-from typing import Mapping
 
 from nir_plc.arq import SelectiveRepeatARQ
 from nir_plc.framing import DEFAULT_MAX_PAYLOAD
