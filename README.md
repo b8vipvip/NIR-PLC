@@ -33,6 +33,10 @@ The first physical validation scenario is a 100 m household power-line path with
 - [Protocol configuration example](config/protocol.example.json)
 - [Protocol configuration JSON Schema v1](schemas/protocol-config.v1.schema.json)
 
+## Build provenance
+
+CI uploads a deterministic `build-provenance.json` artifact for each supported Python version. It records source revision, relative source/config hashes, and tool/runtime versions. The direct build/test tool pins are in `requirements-build.txt` and `requirements-dev.txt`; a complete transitive lock and bit-for-bit wheel reproducibility remain separate engineering gates.
+
 ## Initial milestone sequence
 
 - M0: Requirements, threat/safety model, measurement definitions, repository/CI baseline.
