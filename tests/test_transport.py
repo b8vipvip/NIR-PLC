@@ -31,6 +31,27 @@ def test_reassembles_out_of_order_fragments_and_ignores_duplicates() -> None:
     assert receiver.inflight_messages == 0
 
 
+def test_completed_message_replay_is_suppressed() -> None:
+    wire = _wire_fragments(21, b"deliver exactly once", 5)
+    receiver = MessageReassembler()
+    result = None
+    for fragment in wire:
+        result = receiver.add(fragment)
+    assert result == (21, b"deliver exactly once")
+    assert all(receiver.add(fragment) is None for fragment in wire)
+    assert receiver.buffered_bytes == 0
+
+
+def test_completed_message_cache_is_bounded() -> None:
+    receiver = MessageReassembler(max_completed_messages=1)
+    first = _wire_fragments(1, b"one", 8)[0]
+    second = _wire_fragments(2, b"two", 8)[0]
+    assert receiver.add(first) == (1, b"one")
+    assert receiver.add(second) == (2, b"two")
+    # The oldest ID has aged out of the bounded replay cache.
+    assert receiver.add(first) == (1, b"one")
+
+
 def test_empty_message_and_single_fragment_are_supported() -> None:
     empty = encode_fragment(fragment_message(1, b"", fragment_payload_size=8)[0])
     receiver = MessageReassembler()
