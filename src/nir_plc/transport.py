@@ -5,6 +5,9 @@ from __future__ import annotations
 import struct
 from collections import deque
 from dataclasses import dataclass, field
+from math import isfinite
+from time import monotonic
+from typing import Callable
 
 from nir_plc.framing import DEFAULT_MAX_PAYLOAD, Frame, FrameError, decode_frame, encode_frame
 
@@ -85,6 +88,7 @@ def decode_fragment(data: bytes, *, max_frame_payload: int = DEFAULT_MAX_PAYLOAD
 @dataclass(slots=True)
 class _Assembly:
     count: int
+    created_at: float
     fragments: dict[int, bytes] = field(default_factory=dict)
     size: int = 0
 
@@ -99,7 +103,8 @@ class MessageReassembler:
     A completed message is returned exactly once while its ID remains in the
     bounded completion cache. Identical in-flight duplicates are ignored;
     conflicting duplicates or inconsistent fragment counts are rejected.
-    Incomplete messages remain buffered until completion or explicit discard.
+    Incomplete messages expire after max_message_age_seconds and release
+    their buffered memory. Call expire periodically when traffic is idle.
     """
 
     def __init__(
@@ -110,7 +115,9 @@ class MessageReassembler:
         max_inflight_messages: int = 32,
         max_buffered_bytes: int = 16 * 1024 * 1024,
         max_completed_messages: int = 1024,
+        max_message_age_seconds: float = 30.0,
         max_frame_payload: int = DEFAULT_MAX_PAYLOAD,
+        clock: Callable[[], float] = monotonic,
     ) -> None:
         if min(
             max_message_bytes,
@@ -124,11 +131,15 @@ class MessageReassembler:
             raise ValueError("max_fragments exceeds protocol limit")
         if max_frame_payload < _FRAGMENT_HEADER.size:
             raise ValueError("max_frame_payload is too small for fragment metadata")
+        if not isfinite(max_message_age_seconds) or max_message_age_seconds <= 0:
+            raise ValueError("max_message_age_seconds must be finite and positive")
         self.max_message_bytes = max_message_bytes
         self.max_fragments = max_fragments
         self.max_inflight_messages = max_inflight_messages
         self.max_buffered_bytes = max_buffered_bytes
         self.max_frame_payload = max_frame_payload
+        self.max_message_age_seconds = max_message_age_seconds
+        self._clock = clock
         self._assemblies: dict[int, _Assembly] = {}
         self._buffered_bytes = 0
         self._completed_order: deque[int] = deque()
@@ -151,6 +162,24 @@ class MessageReassembler:
         self._buffered_bytes -= assembly.size
         return True
 
+    def expire(self, *, now: float | None = None) -> tuple[int, ...]:
+        """Remove assemblies whose age reached the configured deadline.
+
+        now exists for deterministic tests and event-loop integrations. Normal
+        callers should omit it and use the monotonic clock configured at creation.
+        """
+        current = self._clock() if now is None else now
+        if not isfinite(current):
+            raise ValueError("expiry time must be finite")
+        expired = tuple(
+            message_id
+            for message_id, assembly in self._assemblies.items()
+            if current - assembly.created_at >= self.max_message_age_seconds
+        )
+        for message_id in expired:
+            self.discard(message_id)
+        return expired
+
     def _remember_completed(self, message_id: int) -> None:
         self._completed_ids.add(message_id)
         self._completed_order.append(message_id)
@@ -159,6 +188,7 @@ class MessageReassembler:
             self._completed_ids.remove(expired)
 
     def add(self, encoded_frame: bytes) -> tuple[int, bytes] | None:
+        self.expire()
         try:
             fragment = decode_fragment(encoded_frame, max_frame_payload=self.max_frame_payload)
         except FrameError as exc:
@@ -176,7 +206,7 @@ class MessageReassembler:
         if is_new_assembly:
             if len(self._assemblies) >= self.max_inflight_messages:
                 raise ReassemblyError("in-flight message limit reached")
-            assembly = _Assembly(count=fragment.count)
+            assembly = _Assembly(count=fragment.count, created_at=self._clock())
         elif assembly.count != fragment.count:
             raise ReassemblyError("fragment count changed within a message")
 
