@@ -35,6 +35,8 @@ The first physical validation scenario is a 100 m household power-line path with
 
 ## Build provenance
 
+CI also builds two clean wheels from the same source revision with a fixed archive epoch and compares their SHA-256 digests. The comparison is scoped to the same runner and Python version; cross-platform and cross-Python reproducibility remain unproven.
+
 CI uploads a deterministic `build-provenance.json` artifact for each supported Python version. It records source revision, relative source/config hashes, and tool/runtime versions. The direct build/test tool pins are in `requirements-build.txt` and `requirements-dev.txt`; a complete transitive lock and bit-for-bit wheel reproducibility remain separate engineering gates.
 
 ## Initial milestone sequence
