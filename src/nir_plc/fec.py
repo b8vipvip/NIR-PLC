@@ -2,9 +2,28 @@
 
 from __future__ import annotations
 
+import struct
 from typing import Protocol
 
 from nir_plc.fountain import XorFountainDecoder, XorFountainEncoder, XorSymbol
+
+FEC_GENERATION_HEADER = struct.Struct("!I")
+MAX_GENERATION_ID = 0xFFFFFFFF
+
+
+def encode_generation_symbol(generation_id: int, symbol: bytes) -> bytes:
+    """Prefix an opaque FEC symbol with its unsigned 32-bit generation ID."""
+    if not 0 <= generation_id <= MAX_GENERATION_ID:
+        raise ValueError("generation_id must fit in an unsigned 32-bit integer")
+    return FEC_GENERATION_HEADER.pack(generation_id) + symbol
+
+
+def decode_generation_symbol(data: bytes) -> tuple[int, bytes]:
+    """Extract a generation ID and opaque symbol, rejecting truncated metadata."""
+    if len(data) < FEC_GENERATION_HEADER.size:
+        raise ValueError("FEC generation metadata is truncated")
+    generation_id = FEC_GENERATION_HEADER.unpack_from(data)[0]
+    return generation_id, data[FEC_GENERATION_HEADER.size :]
 
 
 class FecEncoder(Protocol):
