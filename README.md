@@ -45,7 +45,7 @@ The first physical validation scenario is a 100 m household power-line path with
 
 ## Current software baseline
 
-The initial branch contains CRC-protected framing, deterministic packet impairment simulation, bounded stop-and-wait and selective-repeat ARQ simulation, session-scoped bounded message fragmentation/reassembly with duplicate/conflict handling, session-scoped transport, generation-tagged pluggable FEC strategy contracts with a GF(2) XOR fountain adapter, JSONL packet-outcome trace replay, application-level metrics, and versioned JSON benchmark reports. These are software research primitives, not a physical PLC implementation.
+The initial branch contains CRC-protected framing, deterministic packet impairment simulation, bounded stop-and-wait and selective-repeat ARQ simulation, session-scoped bounded message fragmentation/reassembly with duplicate/conflict handling, session-scoped transport, generation-tagged pluggable FEC strategy contracts with a GF(2) XOR fountain adapter, JSONL packet-outcome trace replay, application-level metrics, and versioned JSON benchmark reports, resumable validated FEC decoder checkpoints, bounded adaptive repair budgeting, and structured redacted JSON events. These are software research primitives, not a physical PLC implementation.
 
 ## Status
 
