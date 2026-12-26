@@ -25,8 +25,8 @@ Use this checklist in implementation issues and pull requests. Check an item onl
 - [ ] Define common FEC/reliability interface.
 - [x] Implement bounded stop-and-wait ARQ software baseline.
 - [x] Prototype experimental GF(2) XOR random-linear encoder/decoder (not RaptorQ and not production FEC).
-- [x] Add a finite-budget fountain recovery experiment over the packet impairment simulator.
-- [x] Add initial application goodput, delivery-ratio, and latency percentile calculations.
+- [x] Add a finite-symbol-budget fountain recovery experiment over the packet impairment simulator.
+- [x] Add initial application goodput, delivery-ratio, attempt success ratio and latency percentile calculations.
 - [ ] Benchmark code rate, overhead, decode success, CPU, memory, and latency across ARQ/FEC strategies.
 - [x] Add seeded burst-loss and corruption test cases.
 - [ ] Add adaptive redundancy from receiver feedback.
@@ -35,13 +35,13 @@ Use this checklist in implementation issues and pull requests. Check an item onl
 - [ ] Add checkpoint/resume and bounded recovery after endpoint restart.
 
 ## Simulator and trace replay
-- [ ] Define versioned channel trace format and metadata requirements.
+- [x] Define versioned packet-outcome JSONL trace format and metadata version.
 - [x] Implement deterministic seeded packet-level loss/corruption channel.
 - [x] Implement packet burst-loss model.
 - [ ] Implement measured impulsive-noise and correlated-loss trace models.
 - [ ] Implement frequency-selective/time-varying PLC channel abstraction.
-- [ ] Implement trace replay and deterministic regression fixtures.
-- [x] Document simulator assumptions and limitations in module documentation.
+- [x] Implement deterministic packet outcome trace replay.
+- [x] Publish simulator assumptions and limitations in module documentation.
 
 ## PHY integration
 - [ ] Compare G.hn and HomePlug AV2-class development platforms.
