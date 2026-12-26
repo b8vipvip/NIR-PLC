@@ -158,7 +158,11 @@ class FrequencySelectiveConfig:
         if not self.band_attenuation_db:
             raise ValueError("at least one band attenuation is required")
         for value in self.band_attenuation_db:
-            if isinstance(value, bool) or not isinstance(value, (int, float)) or not isfinite(value):
+            if (
+                isinstance(value, bool)
+                or not isinstance(value, (int, float))
+                or not isfinite(value)
+            ):
                 raise ValueError("band attenuation values must be finite numbers")
         for name in ("max_supported_attenuation_db", "variation_amplitude_db"):
             value = getattr(self, name)
