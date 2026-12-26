@@ -27,13 +27,13 @@ Use this checklist in implementation issues and pull requests. Check an item onl
 - [ ] Add fuzz and property-based tests.
 
 ## Reliability and coding
-- [ ] Define common FEC/reliability interface.
+- [x] Define structural FEC encoder/decoder/strategy contracts with wire-ready symbol bytes.
 - [x] Implement bounded stop-and-wait ARQ software baseline.
 - [x] Implement bounded windowed selective-repeat ARQ simulation with separate forward/reverse channels and ACK-loss retry.
 - [x] Prototype experimental GF(2) XOR random-linear encoder/decoder (not RaptorQ and not production FEC).
 - [x] Add a finite-symbol-budget fountain recovery experiment over the packet impairment simulator.
 - [x] Add initial application goodput, delivery-ratio, attempt success ratio and latency percentile calculations.
-- [ ] Benchmark code rate, overhead, decode success, CPU, memory, and latency across ARQ/FEC strategies.
+- [x] Add deterministic strategy identity, decode outcome, symbol overhead and seeded ARQ/FEC recovery comparison; CPU/memory microbenchmarks remain open.
 - [x] Add seeded burst-loss and corruption test cases.
 - [ ] Add adaptive redundancy from receiver feedback.
 - [ ] Add optional incremental redundancy/soft combining only when supported.
