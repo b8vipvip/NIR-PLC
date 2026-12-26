@@ -131,7 +131,6 @@ def test_xor_fec_strategy_exposes_wire_ready_symbol_bytes() -> None:
     assert decoder.recover() == BLOCKS
 
 
-
 class _DropFirstTwoPackets:
     def __init__(self) -> None:
         self._calls = 0
