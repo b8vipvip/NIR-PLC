@@ -19,7 +19,11 @@ def test_random_linear_symbols_recover_without_all_systematic_packets() -> None:
     decoder = XorFountainDecoder(source_count=len(blocks), block_size=4)
     # Skip systematic symbols 1 and 3; add enough seeded equations to reach full rank.
     systematic = encoder.systematic_symbols()
-    for symbol in (systematic[0], systematic[2], systematic[4]):
+    for symbol in (
+        systematic[0],
+        systematic[2],
+        systematic[4],
+    ):
         decoder.add(symbol)
     for _ in range(30):
         if decoder.complete:
@@ -37,6 +41,13 @@ def test_decoder_rejects_invalid_symbols_and_incomplete_recovery() -> None:
         decoder.add(XorSymbol(coefficient_mask=4, payload=b"aa"))
     with pytest.raises(ValueError):
         decoder.add(XorSymbol(coefficient_mask=1, payload=b"a"))
+
+
+def test_decoder_rejects_inconsistent_equations() -> None:
+    decoder = XorFountainDecoder(source_count=1, block_size=2)
+    decoder.add(XorSymbol(coefficient_mask=1, payload=b"aa"))
+    with pytest.raises(ValueError, match="inconsistent"):
+        decoder.add(XorSymbol(coefficient_mask=1, payload=b"bb"))
 
 
 def test_encoder_requires_equal_nonempty_blocks() -> None:
