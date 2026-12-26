@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import struct
+from collections import deque
 from dataclasses import dataclass, field
 
 from nir_plc.framing import DEFAULT_MAX_PAYLOAD, Frame, FrameError, decode_frame, encode_frame
@@ -95,9 +96,10 @@ class ReassemblyError(ValueError):
 class MessageReassembler:
     """Reassemble out-of-order fragments under strict memory and count limits.
 
-    A completed message is returned exactly once. Identical duplicates are ignored;
-    conflicting duplicates or inconsistent fragment counts are rejected. Incomplete
-    messages remain buffered until completion or explicit discard by the caller.
+    A completed message is returned exactly once while its ID remains in the
+    bounded completion cache. Identical in-flight duplicates are ignored;
+    conflicting duplicates or inconsistent fragment counts are rejected.
+    Incomplete messages remain buffered until completion or explicit discard.
     """
 
     def __init__(
@@ -107,9 +109,16 @@ class MessageReassembler:
         max_fragments: int = 4096,
         max_inflight_messages: int = 32,
         max_buffered_bytes: int = 16 * 1024 * 1024,
+        max_completed_messages: int = 1024,
         max_frame_payload: int = DEFAULT_MAX_PAYLOAD,
     ) -> None:
-        if min(max_message_bytes, max_fragments, max_inflight_messages, max_buffered_bytes) < 1:
+        if min(
+            max_message_bytes,
+            max_fragments,
+            max_inflight_messages,
+            max_buffered_bytes,
+            max_completed_messages,
+        ) < 1:
             raise ValueError("reassembly limits must be positive")
         if max_fragments > MAX_FRAGMENT_COUNT:
             raise ValueError("max_fragments exceeds protocol limit")
@@ -122,6 +131,9 @@ class MessageReassembler:
         self.max_frame_payload = max_frame_payload
         self._assemblies: dict[int, _Assembly] = {}
         self._buffered_bytes = 0
+        self._completed_order: deque[int] = deque()
+        self._completed_ids: set[int] = set()
+        self._max_completed_messages = max_completed_messages
 
     @property
     def buffered_bytes(self) -> int:
@@ -139,6 +151,13 @@ class MessageReassembler:
         self._buffered_bytes -= assembly.size
         return True
 
+    def _remember_completed(self, message_id: int) -> None:
+        self._completed_ids.add(message_id)
+        self._completed_order.append(message_id)
+        if len(self._completed_order) > self._max_completed_messages:
+            expired = self._completed_order.popleft()
+            self._completed_ids.remove(expired)
+
     def add(self, encoded_frame: bytes) -> tuple[int, bytes] | None:
         try:
             fragment = decode_fragment(encoded_frame, max_frame_payload=self.max_frame_payload)
@@ -149,6 +168,8 @@ class MessageReassembler:
             raise ReassemblyError("fragment count exceeds configured maximum")
         if len(fragment.payload) > self.max_message_bytes:
             raise ReassemblyError("fragment exceeds maximum message size")
+        if fragment.message_id in self._completed_ids:
+            return None
 
         assembly = self._assemblies.get(fragment.message_id)
         if assembly is None:
@@ -181,4 +202,5 @@ class MessageReassembler:
         message = b"".join(assembly.fragments[index] for index in range(assembly.count))
         self._buffered_bytes -= assembly.size
         del self._assemblies[fragment.message_id]
+        self._remember_completed(fragment.message_id)
         return fragment.message_id, message
