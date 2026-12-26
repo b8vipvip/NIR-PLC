@@ -10,15 +10,17 @@ Use this checklist in implementation issues and pull requests. Check an item onl
 - [ ] Add full reproducible lockfile/build provenance.
 - [ ] Add configuration schema, versioning, and validation.
 - [ ] Add structured logging with secrets/data redaction.
-- [ ] Add benchmark result schema (JSON) and report renderer.
+- [x] Add versioned JSON benchmark report with environment, seed, channel config and application metrics.
 
 ## Protocol core
 - [x] Define initial versioned frame header and payload format.
 - [ ] Define endpoint/session/generation identifiers and sequence number rules.
-- [ ] Implement MTU/fragmentation/reassembly and bounded buffers.
+- [x] Implement bounded MTU-sized message fragmentation and out-of-order reassembly.
+- [x] Bound message size, fragment count, in-flight messages and aggregate reassembly memory.
 - [x] Implement frame CRC32 validation.
 - [x] Add initial sequence-based duplicate suppression in the windowed ARQ simulator.
-- [ ] Implement general reorder buffering and explicit deadline semantics.
+- [x] Reject conflicting duplicate fragments and inconsistent fragment metadata.
+- [ ] Implement expiry/deadline semantics for abandoned incomplete messages.
 - [x] Add malformed-frame and boundary unit tests.
 - [ ] Add fuzz and property-based tests.
 
