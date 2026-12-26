@@ -12,17 +12,17 @@ from nir_plc.arq import (
     StopAndWaitARQ,
     WindowDeliveryResult,
 )
+from nir_plc.benchmark_report import (
+    BenchmarkCase,
+    build_benchmark_report,
+    render_benchmark_report,
+)
 from nir_plc.benchmark_statistics import (
     RepeatedRunSummary,
     SampleDistribution,
     bootstrap_mean_confidence_interval,
     summarize_repeated_runs,
     summarize_samples,
-)
-from nir_plc.benchmark_report import (
-    BenchmarkCase,
-    build_benchmark_report,
-    render_benchmark_report,
 )
 from nir_plc.channel import ChannelConfig, SimulatedChannel
 from nir_plc.config import ProtocolConfig
@@ -38,8 +38,8 @@ from nir_plc.fountain import XorFountainDecoder, XorFountainEncoder, XorSymbol
 from nir_plc.fountain_benchmark import FountainTrialResult, run_fountain_trial
 from nir_plc.framing import Frame, FrameError, decode_frame, encode_frame
 from nir_plc.metrics import TransferMetrics
-from nir_plc.resource_measurement import ResourceMeasurement, measure_call
 from nir_plc.observability import log_event, sanitize_event_value
+from nir_plc.resource_measurement import ResourceMeasurement, measure_call
 from nir_plc.trace import TraceEvent, TraceReplayChannel
 from nir_plc.transport import (
     Fragment,
