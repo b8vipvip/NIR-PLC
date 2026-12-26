@@ -72,9 +72,11 @@ def test_impulse_noise_has_a_hard_packet_duration_and_reproducible_outcomes() ->
     first = ImpulseNoiseChannel(config, seed=4)
     second = ImpulseNoiseChannel(config, seed=4)
 
-    assert [first.transmit(b"x") for _ in range(5)] == [
-        second.transmit(b"x") for _ in range(5)
-    ] == [None, None, None, None, None]
+    assert (
+        [first.transmit(b"x") for _ in range(5)]
+        == [second.transmit(b"x") for _ in range(5)]
+        == [None, None, None, None, None]
+    )
     assert first.impulse_events == 2
     assert first.impulse_affected_packets == 5
     assert first.dropped == 5
