@@ -77,7 +77,6 @@ def test_distribution_rejects_empty_negative_and_non_finite_samples() -> None:
         summarize_repeated_runs(())
 
 
-
 def test_repeated_run_summary_counts_failed_and_incomplete_runs() -> None:
     summary = summarize_repeated_runs(
         (_metrics(900, 1.0, (1.0, 2.0)), None, _metrics(700, 2.0, (3.0, 4.0))),
