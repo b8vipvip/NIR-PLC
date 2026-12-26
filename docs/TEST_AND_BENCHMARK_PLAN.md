@@ -1,0 +1,77 @@
+# Test and Benchmark Plan
+
+## 1. Measurement contract
+
+Every run records:
+- Run ID, timestamp, software commit, firmware/modem model and version.
+- Endpoint hardware/OS, CPU load, memory, temperature and power where measurable.
+- Cable path length, topology/branches, wiring information where known, test equipment and connected-load profile.
+- PHY rate/counters, link throughput, application bytes delivered, coding and retransmission overhead.
+- Traffic direction, packet size/MTU, concurrency, duration, warm-up, and offered load.
+- Goodput per direction and aggregate; latency distribution; jitter; packet loss; deadline misses; outage and recovery data.
+- Integrity failures and delivered-corrupt-data count.
+
+Use monotonic clocks for local durations. For one-way latency, document clock synchronization accuracy; otherwise report RTT and avoid false precision.
+
+## 2. Comparison groups
+
+Run the same traffic and channel trace through:
+A. Native PLC modem behavior without NIR enhancement.
+B. Native modem FEC plus baseline selective ARQ.
+C. Native modem FEC plus fountain/rateless coding.
+D. Native modem FEC plus adaptive hybrid repair (selective ARQ and incremental redundancy where available).
+
+A separate LDPC experiment is valid only when the implementation layer is clear: modem-native LDPC, custom PHY LDPC, or an explicitly experimental software code. Do not count the same FEC twice.
+
+## 3. Simulator matrix
+
+- Clean channel and random independent loss.
+- Burst loss with varied burst length and inter-arrival time.
+- Correlated errors and reordering.
+- Time-varying attenuation/notches.
+- Narrowband interference and impulsive-noise traces.
+- Endpoint restart, link interruption, queue saturation, and delayed feedback.
+
+Use fixed seeds for regression and multiple independent seeds for statistical comparisons. Report confidence intervals and resource use.
+
+## 4. Home-100 physical matrix
+
+Only use certified isolated PLC equipment and an approved safe setup. Do not modify protective devices or expose mains circuitry.
+
+Profiles:
+1. Quiet baseline (minimal connected loads).
+2. Typical household load.
+3. Mixed switching power-supply loads.
+4. Variable-speed appliance load where safe and available.
+5. Multiple branch/topology profile.
+6. Load transitions during an active transfer.
+
+For each profile:
+- Record the wiring topology and exact test arrangement.
+- Run one-way A-to-B and B-to-A tests.
+- Run simultaneous bidirectional tests.
+- Run latency under idle, loaded, and saturated conditions.
+- Run file transfers with cryptographic end-to-end verification.
+- Repeat runs at different times and after reconnect/restart.
+- Capture raw traces/counters where the hardware exposes them.
+
+## 5. Optical reference comparison
+
+Use a direct optical Ethernet link with a named speed profile (initially 1GbE; 10GbE only if relevant). Match:
+- Endpoint CPU and software path as closely as practical.
+- MTU, packet sizes, offered load, traffic direction and test duration.
+- Application protocol and measurement points.
+- Simultaneous bidirectional traffic.
+- Latency instrumentation and clock method.
+
+Publish the difference between PLC and optical reference. Do not call the result "fiber-class" unless the declared metrics meet the declared tolerance.
+
+## 6. Acceptance and reporting
+
+- Zero corrupted payloads delivered to applications.
+- Any failed/incomplete transfer is reported as failure, not silently excluded.
+- Retry count, decoding time and memory are bounded.
+- Report p50/p95/p99/p99.9 latency, goodput distribution, outage duration and recovery time.
+- Report both successful-throughput and deadline-success metrics.
+- Include raw machine-readable results and reproducible commands/configurations.
+- Document all excluded runs with reasons; never remove outliers without a declared statistical rule.
