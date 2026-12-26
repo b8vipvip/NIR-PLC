@@ -57,7 +57,7 @@ def decode_frame(data: bytes, *, max_payload: int = DEFAULT_MAX_PAYLOAD) -> Fram
     if len(data) != expected_size:
         raise FrameError("frame length does not match declared payload length")
 
-    body = data[:-_CRC.size]
+    body = data[: -_CRC.size]
     (received_crc,) = _CRC.unpack_from(data, len(body))
     calculated_crc = zlib.crc32(body) & 0xFFFFFFFF
     if received_crc != calculated_crc:
