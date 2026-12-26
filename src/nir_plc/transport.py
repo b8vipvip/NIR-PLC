@@ -172,11 +172,11 @@ class MessageReassembler:
             return None
 
         assembly = self._assemblies.get(fragment.message_id)
-        if assembly is None:
+        is_new_assembly = assembly is None
+        if is_new_assembly:
             if len(self._assemblies) >= self.max_inflight_messages:
                 raise ReassemblyError("in-flight message limit reached")
             assembly = _Assembly(count=fragment.count)
-            self._assemblies[fragment.message_id] = assembly
         elif assembly.count != fragment.count:
             raise ReassemblyError("fragment count changed within a message")
 
@@ -192,6 +192,9 @@ class MessageReassembler:
         if self._buffered_bytes + len(fragment.payload) > self.max_buffered_bytes:
             raise ReassemblyError("reassembly buffer limit reached")
 
+        # Do not reserve an in-flight slot until every resource check has passed.
+        if is_new_assembly:
+            self._assemblies[fragment.message_id] = assembly
         assembly.fragments[fragment.index] = fragment.payload
         assembly.size = new_size
         self._buffered_bytes += len(fragment.payload)
