@@ -27,7 +27,7 @@ def test_structured_event_is_json_and_redacts_sensitive_nested_fields(caplog) ->
     rendered = caplog.records[-1].getMessage()
     assert record["event"] == "worker.connected"
     assert record["fields"]["session_id"] == 42
-    assert record["fields"]["authorization"] == "[REDACTED_BYTES]"
+    assert record["fields"]["authorization"] == "[REDACTED]"
     assert record["fields"]["metadata"]["api_key"] == "[REDACTED]"
     assert record["fields"]["metadata"]["payload"] == "[REDACTED]"
     assert record["fields"]["metadata"]["peer"] == "node-a"
@@ -42,7 +42,7 @@ def test_sanitizer_redacts_bytes_and_unsupported_objects() -> None:
     class SecretLike:
         pass
 
-    assert sanitize_event_value({"data": b"raw"})["data"] == "[REDACTED]"
+    assert sanitize_event_value({"data": b"raw"})["data"] == "[REDACTED_BYTES]"
     assert sanitize_event_value({"object": SecretLike()})["object"] == "[UNSERIALIZABLE:SecretLike]"
 
 
