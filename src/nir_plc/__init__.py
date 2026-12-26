@@ -11,20 +11,37 @@ from nir_plc.arq import (
     StopAndWaitARQ,
     WindowDeliveryResult,
 )
+from nir_plc.benchmark_report import (
+    BenchmarkCase,
+    build_benchmark_report,
+    render_benchmark_report,
+)
 from nir_plc.channel import ChannelConfig, SimulatedChannel
 from nir_plc.fountain import XorFountainDecoder, XorFountainEncoder, XorSymbol
 from nir_plc.fountain_benchmark import FountainTrialResult, run_fountain_trial
 from nir_plc.framing import Frame, FrameError, decode_frame, encode_frame
 from nir_plc.metrics import TransferMetrics
 from nir_plc.trace import TraceEvent, TraceReplayChannel
+from nir_plc.transport import (
+    Fragment,
+    MessageReassembler,
+    ReassemblyError,
+    decode_fragment,
+    encode_fragment,
+    fragment_message,
+)
 
 __all__ = [
+    "BenchmarkCase",
     "ChannelConfig",
     "DeliveryError",
     "DeliveryResult",
     "FountainTrialResult",
+    "Fragment",
     "Frame",
     "FrameError",
+    "MessageReassembler",
+    "ReassemblyError",
     "SelectiveRepeatARQ",
     "SimulatedChannel",
     "StopAndWaitARQ",
@@ -35,8 +52,13 @@ __all__ = [
     "XorFountainDecoder",
     "XorFountainEncoder",
     "XorSymbol",
+    "build_benchmark_report",
+    "decode_fragment",
     "decode_frame",
+    "encode_fragment",
     "encode_frame",
+    "fragment_message",
+    "render_benchmark_report",
     "run_fountain_trial",
 ]
 
