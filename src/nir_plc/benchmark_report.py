@@ -7,9 +7,11 @@ import platform
 from dataclasses import asdict, dataclass
 from typing import Any
 
+from nir_plc.benchmark_statistics import RepeatedRunSummary, summary_as_dict
 from nir_plc.metrics import TransferMetrics
+from nir_plc.resource_measurement import ResourceMeasurement
 
-REPORT_VERSION = 1
+REPORT_VERSION = 2
 
 
 @dataclass(frozen=True, slots=True)
@@ -19,6 +21,7 @@ class BenchmarkCase:
     channel: dict[str, float | int]
     metrics: TransferMetrics
     notes: str = ""
+    resources: ResourceMeasurement | None = None
 
     def __post_init__(self) -> None:
         if not self.name.strip():
@@ -32,6 +35,7 @@ def build_benchmark_report(
     *,
     project_version: str,
     metadata: dict[str, str] | None = None,
+    summaries: dict[str, RepeatedRunSummary] | None = None,
 ) -> dict[str, Any]:
     """Build a JSON-compatible report with environment and full metric provenance."""
     if not project_version.strip():
@@ -39,6 +43,10 @@ def build_benchmark_report(
     names = [case.name for case in cases]
     if len(names) != len(set(names)):
         raise ValueError("benchmark case names must be unique")
+
+    summaries = summaries or {}
+    if set(summaries) - set(names):
+        raise ValueError("summary names must match a benchmark case")
 
     rendered_cases = []
     for case in cases:
@@ -49,6 +57,7 @@ def build_benchmark_report(
                 "seed": case.seed,
                 "channel": dict(sorted(case.channel.items())),
                 "notes": case.notes,
+                "resources": asdict(case.resources) if case.resources is not None else None,
                 "metrics": {
                     "offered_bytes": metrics.offered_bytes,
                     "delivered_bytes": metrics.delivered_bytes,
@@ -76,6 +85,9 @@ def build_benchmark_report(
         },
         "metadata": dict(sorted((metadata or {}).items())),
         "cases": rendered_cases,
+        "summaries": {
+            name: summary_as_dict(summary) for name, summary in sorted(summaries.items())
+        },
     }
 
 
