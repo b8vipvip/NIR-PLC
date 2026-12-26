@@ -1,5 +1,3 @@
-import pytest
-
 from nir_plc.transport import (
     Fragment,
     MessageReassembler,
@@ -7,6 +5,8 @@ from nir_plc.transport import (
     encode_fragment,
     fragment_message,
 )
+
+import pytest
 
 
 def _wire_fragments(message_id: int, payload: bytes, chunk_size: int) -> list[bytes]:
@@ -83,6 +83,53 @@ def test_buffer_rejection_does_not_reserve_an_inflight_slot() -> None:
     assert receiver.inflight_messages == 0
     assert receiver.buffered_bytes == 0
     assert receiver.add(encode_fragment(Fragment(11, 0, 1, b"y"))) == (11, b"y")
+
+
+def test_expired_incomplete_messages_release_memory_and_slots() -> None:
+    now = [100.0]
+    receiver = MessageReassembler(
+        max_message_age_seconds=5.0,
+        max_buffered_bytes=8,
+        max_inflight_messages=1,
+        clock=lambda: now[0],
+    )
+    first = _wire_fragments(31, b"abcdef", 3)
+    second = _wire_fragments(32, b"xy", 1)
+    assert receiver.add(first[0]) is None
+    assert receiver.buffered_bytes == 3
+    assert receiver.inflight_messages == 1
+
+    now[0] = 104.99
+    assert receiver.expire() == ()
+    now[0] = 105.0
+    assert receiver.expire() == (31,)
+    assert receiver.buffered_bytes == 0
+    assert receiver.inflight_messages == 0
+    assert receiver.add(second[0]) is None
+
+
+def test_add_expires_stale_messages_before_admitting_new_work() -> None:
+    now = [0.0]
+    receiver = MessageReassembler(
+        max_message_age_seconds=2.0,
+        max_inflight_messages=1,
+        clock=lambda: now[0],
+    )
+    first = _wire_fragments(41, b"abcd", 2)
+    second = _wire_fragments(42, b"xy", 1)
+    assert receiver.add(first[0]) is None
+    now[0] = 2.0
+    assert receiver.add(second[0]) is None
+    assert receiver.inflight_messages == 1
+    assert receiver.buffered_bytes == 1
+
+
+def test_expiry_rejects_non_finite_time_and_invalid_timeout() -> None:
+    receiver = MessageReassembler()
+    with pytest.raises(ValueError, match="finite"):
+        receiver.expire(now=float("nan"))
+    with pytest.raises(ValueError, match="finite and positive"):
+        MessageReassembler(max_message_age_seconds=float("inf"))
 
 
 def test_reassembly_rejects_conflicts_and_inconsistent_metadata() -> None:
