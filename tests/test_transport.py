@@ -173,7 +173,6 @@ def test_fragmenter_and_reassembler_reject_invalid_bounds() -> None:
         MessageReassembler(max_fragments=1).add(encode_fragment(Fragment(9, 0, 2, b"x")))
 
 
-
 def test_fragment_session_id_round_trips_and_isolates_replay_state() -> None:
     session_a = _wire_fragments(7, b"session A", 4, session_id=1001)
     session_b = _wire_fragments(7, b"session B", 4, session_id=2002)
