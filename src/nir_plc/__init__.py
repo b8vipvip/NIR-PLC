@@ -17,6 +17,7 @@ from nir_plc.benchmark_report import (
     render_benchmark_report,
 )
 from nir_plc.channel import ChannelConfig, SimulatedChannel
+from nir_plc.config import ProtocolConfig
 from nir_plc.fec import (
     FecDecoder,
     FecEncoder,
@@ -48,6 +49,7 @@ __all__ = [
     "FecEncoder",
     "FecStrategy",
     "FountainTrialResult",
+    "ProtocolConfig",
     "Fragment",
     "Frame",
     "FrameError",

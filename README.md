@@ -30,6 +30,8 @@ The first physical validation scenario is a 100 m household power-line path with
 - [Development checklist](docs/DEVELOPMENT_CHECKLIST.md)
 - [Test and benchmark plan](docs/TEST_AND_BENCHMARK_PLAN.md)
 - [ADR 0001: Python software baseline and hardware-neutral PHY boundary](docs/adr/0001-python-software-baseline.md)
+- [Protocol configuration example](config/protocol.example.json)
+- [Protocol configuration JSON Schema v1](schemas/protocol-config.v1.schema.json)
 
 ## Initial milestone sequence
 

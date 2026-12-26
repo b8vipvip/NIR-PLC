@@ -8,7 +8,7 @@ Use this checklist in implementation issues and pull requests. Check an item onl
 - [x] Add Ruff formatter/linter, pytest runner, and GitHub Actions CI workflow (merged baseline passed Python 3.11/3.12).
 - [x] Pin pytest and Ruff development-tool versions.
 - [ ] Add full reproducible lockfile/build provenance.
-- [ ] Add configuration schema, versioning, and validation.
+- [x] Add strict versioned ProtocolConfig parsing, JSON Schema v1, deterministic serialization, and validated reassembler/ARQ factories.
 - [ ] Add structured logging with secrets/data redaction.
 - [x] Add versioned JSON benchmark report with environment, seed, channel config and application metrics.
 

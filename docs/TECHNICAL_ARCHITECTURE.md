@@ -73,7 +73,11 @@ EMC, conducted/radiated emissions, coexistence with radio services, electrical s
 - Separate delivery success from deadline success; bound retries and expose timeout/outage status.
 - Include flow control, congestion/backpressure, reconnect/session resumption, and durable transfer checkpoints.
 
-## 4. Proposed module boundaries
+## 4. Versioned runtime configuration
+
+`ProtocolConfig` is the validated software-runtime boundary. Schema version 1 covers the transport session, frame/message/reassembly bounds, monotonic assembly deadline, and ARQ retry/window limits. Parsing rejects unknown fields, unsupported schema versions, booleans masquerading as integers, and out-of-range values. Runtime factories construct the configured reassembler and selective-repeat simulator. This configuration is for reproducible research and is not a production security policy.
+
+## 5. Proposed module boundaries
 
 - `nir_core`: packet/generation model, framing, sequence numbers, checksums.
 - `nir_fec`: structural encoder/decoder/strategy contracts using opaque wire-ready symbols; adapters isolate algorithm-specific symbol formats. Benchmarks report strategy identity, decode outcome, and redundancy separately from PHY metrics.
