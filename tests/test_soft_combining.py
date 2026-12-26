@@ -45,7 +45,9 @@ def test_soft_combiner_forwards_supported_observations_with_hard_budget() -> Non
 
 
 def test_soft_combiner_rejects_empty_and_oversized_observations() -> None:
-    combiner = create_soft_combiner(_SupportedDecoder(), max_observations=2, max_observation_bytes=3)
+    combiner = create_soft_combiner(
+        _SupportedDecoder(), max_observations=2, max_observation_bytes=3
+    )
     assert combiner is not None
     with pytest.raises(ValueError, match="non-empty"):
         combiner.add(b"")
