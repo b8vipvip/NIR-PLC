@@ -94,11 +94,29 @@ def test_report_includes_per_run_resource_data_and_aggregate_distributions() -> 
     assert len(rendered["summaries"]["repeatable-case"]["goodput_mean_ci95"]) == 2
 
 
-def test_report_rejects_summary_without_matching_run_case() -> None:
+def test_report_rejects_empty_summary_identity() -> None:
     summary = summarize_repeated_runs((_case("sample").metrics,))
     with pytest.raises(ValueError, match="summary names"):
         build_benchmark_report(
             (_case("present"),),
             project_version="0.1.0",
-            summaries={"missing": summary},
+            summaries={" ": summary},
         )
+
+
+
+def test_report_preserves_failed_run_seed_config_and_reason() -> None:
+    failed = BenchmarkCase(
+        name="lossy-seed-13",
+        seed=13,
+        channel={"loss_probability": 0.9},
+        metrics=None,
+        failure_reason="symbol budget exhausted before full recovery",
+    )
+    report = build_benchmark_report((failed,), project_version="0.1.0")
+    rendered = json.loads(render_benchmark_report(report))
+
+    assert rendered["cases"][0]["seed"] == 13
+    assert rendered["cases"][0]["channel"]["loss_probability"] == 0.9
+    assert rendered["cases"][0]["metrics"] is None
+    assert "budget exhausted" in rendered["cases"][0]["failure_reason"]
