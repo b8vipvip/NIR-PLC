@@ -235,7 +235,7 @@ def test_reassembly_checkpoint_round_trip_resumes_incomplete_message() -> None:
     assert restored.buffered_bytes == len(b"restsafe")
     assert restored.add(wire[1]) is None
     assert restored.add(wire[3]) is None
-    assert restored.add(wire[4]) is None
+    assert restored.add(wire[4]) == (71, b"restart-safe-message")
     assert restored.add(wire[4]) == (71, b"restart-safe-message")
     assert all(restored.add(frame) is None for frame in wire)
     assert restored.buffered_bytes == 0
@@ -328,7 +328,9 @@ def test_reassembly_checkpoint_enforces_receiver_limits_and_empty_restore_target
     assert limited.buffered_bytes == 0
 
     occupied = MessageReassembler()
-    assert occupied.add(_wire_fragments(76, b"xx", 1)[0]) == (76, b"xx")
+    occupied_wire = _wire_fragments(76, b"xx", 1)
+    assert occupied.add(occupied_wire[0]) is None
+    assert occupied.add(occupied_wire[1]) == (76, b"xx")
     with pytest.raises(ValueError, match="empty reassembler"):
         occupied.restore_checkpoint(
             {"checkpoint_version": 1, "session_id": 0, "assemblies": [], "completed_ids": []}
