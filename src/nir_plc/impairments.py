@@ -195,8 +195,11 @@ class FrequencySelectiveChannel:
         index = self.packet_index if packet_index is None else packet_index
         if type(index) is not int or index < 0:
             raise ValueError("packet_index must be a non-negative integer")
-        phase = 2.0 * pi * (index % self.config.variation_period_packets) / (
-            self.config.variation_period_packets
+        phase = (
+            2.0
+            * pi
+            * (index % self.config.variation_period_packets)
+            / (self.config.variation_period_packets)
         )
         band_phase = phase + band_index * pi / 4.0
         return self.config.band_attenuation_db[band_index] + (
