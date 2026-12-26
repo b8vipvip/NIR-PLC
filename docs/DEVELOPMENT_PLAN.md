@@ -29,7 +29,7 @@ Work packages:
 2. Implement packet framing, sequence/generation IDs, CRC, duplicate detection, bounded buffers.
 3. Implement baseline selective ARQ with bounded retries and timeout.
 4. Integrate or prototype fountain coding (RaptorQ/LT) behind a common FEC interface.
-5. Implement trace format and burst-loss/impulsive-noise replay.
+5. Implement trace format and burst-loss/impulsive-noise replay, seeded correlated-loss and time-varying frequency-selective packet abstractions.
 6. Add benchmark harness for goodput, recovery probability, decode CPU/memory, latency, and overhead; retain every seed/outcome and report repeated-run distributions with deterministic confidence intervals.
 7. Add property-based and fuzz tests for malformed frames, decoder state, and loss/reordering.
 
@@ -67,7 +67,7 @@ Work packages:
 1. Integrate end-to-end integrity and bounded transfer windows.
 2. Add link feedback, selective repair, and adaptive redundancy controller.
 3. Benchmark fountain coding against selective ARQ and modem-native FEC.
-4. Add incremental redundancy/soft-combining interface where hardware supports it.
+4. Add capability-gated incremental redundancy/soft-combining interface; forward soft information only when the decoder explicitly supports it.
 5. Add session resume, checkpointing, duplicate suppression, and bounded reconnect.
 6. Add telemetry for coding overhead, decode time, repair count, deadline misses, and corruption rejection.
 7. Run A/B tests using identical captured channel traces and then hardware-in-loop tests.
