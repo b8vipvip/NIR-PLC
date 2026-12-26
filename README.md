@@ -33,6 +33,10 @@ The first physical validation scenario is a 100 m household power-line path with
 - [Protocol configuration example](config/protocol.example.json)
 - [Protocol configuration JSON Schema v1](schemas/protocol-config.v1.schema.json)
 
+## Trace replay restart
+
+Packet-outcome JSONL import is strict and bounded by UTF-8 byte and event-count limits. Replay cursors can be checkpointed as versioned JSON and are bound to the canonical trace SHA-256 digest; restoring against another trace or an invalid cursor is rejected without changing replay state. A malformed corruption event does not consume a cursor position.
+
 ## Transport restart
 
 The bounded message reassembler supports versioned JSON-compatible checkpoint/restore of incomplete fragments and the completed-message replay cache. It stores remaining TTL rather than process-local monotonic timestamps and restores only into an empty receiver whose session and resource limits are explicitly configured. Restore validates all persisted fields before mutating state.
