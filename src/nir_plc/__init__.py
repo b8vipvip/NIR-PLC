@@ -27,14 +27,25 @@ from nir_plc.benchmark_statistics import (
 from nir_plc.channel import ChannelConfig, SimulatedChannel
 from nir_plc.config import ProtocolConfig
 from nir_plc.fec import (
+    BoundedSoftCombiner,
     FecDecoder,
     FecEncoder,
     FecStrategy,
+    SoftInformationDecoder,
     XorFountainStrategy,
+    create_soft_combiner,
     decode_generation_symbol,
     encode_generation_symbol,
 )
 from nir_plc.fountain import XorFountainDecoder, XorFountainEncoder, XorSymbol
+from nir_plc.impairments import (
+    FrequencySelectiveChannel,
+    FrequencySelectiveConfig,
+    GilbertElliottChannel,
+    GilbertElliottConfig,
+    ImpulseNoiseChannel,
+    ImpulseNoiseConfig,
+)
 from nir_plc.fountain_benchmark import FountainTrialResult, run_fountain_trial
 from nir_plc.framing import Frame, FrameError, decode_frame, encode_frame
 from nir_plc.metrics import TransferMetrics
@@ -53,6 +64,7 @@ from nir_plc.transport import (
 __all__ = [
     "AdaptiveRedundancyController",
     "BenchmarkCase",
+    "BoundedSoftCombiner",
     "ChannelConfig",
     "DeliveryError",
     "DeliveryResult",
@@ -65,12 +77,19 @@ __all__ = [
     "ResourceMeasurement",
     "SampleDistribution",
     "Fragment",
+    "FrequencySelectiveChannel",
+    "FrequencySelectiveConfig",
     "Frame",
     "FrameError",
+    "GilbertElliottChannel",
+    "GilbertElliottConfig",
     "MessageReassembler",
+    "ImpulseNoiseChannel",
+    "ImpulseNoiseConfig",
     "ReassemblyError",
     "RedundancyPlan",
     "SelectiveRepeatARQ",
+    "SoftInformationDecoder",
     "SimulatedChannel",
     "StopAndWaitARQ",
     "TraceEvent",
@@ -83,6 +102,7 @@ __all__ = [
     "XorSymbol",
     "bootstrap_mean_confidence_interval",
     "build_benchmark_report",
+    "create_soft_combiner",
     "decode_fragment",
     "decode_generation_symbol",
     "decode_frame",
