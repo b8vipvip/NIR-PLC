@@ -137,3 +137,72 @@ class XorFountainStrategy:
 
     def create_decoder(self, *, source_count: int, block_size: int) -> FecDecoder:
         return _XorDecoderAdapter(source_count=source_count, block_size=block_size)
+
+
+
+class SoftInformationDecoder(Protocol):
+    """Optional decoder capability that consumes receiver soft information.
+
+    Implementations must explicitly advertise support. The protocol does not
+    prescribe an LLR format or claim that a given modem exposes such information.
+    """
+
+    @property
+    def supports_soft_combining(self) -> bool: ...
+
+    def add_soft_information(self, observation: bytes) -> bool: ...
+
+
+class BoundedSoftCombiner:
+    """Capability-gated adapter that forwards bounded incremental observations."""
+
+    def __init__(
+        self,
+        decoder: SoftInformationDecoder,
+        *,
+        max_observations: int,
+        max_observation_bytes: int,
+    ) -> None:
+        self._decoder = decoder
+        self.max_observations = max_observations
+        self.max_observation_bytes = max_observation_bytes
+        self.observations_forwarded = 0
+        self.bytes_forwarded = 0
+
+    @property
+    def remaining_observations(self) -> int:
+        return self.max_observations - self.observations_forwarded
+
+    def add(self, observation: bytes) -> bool:
+        if not isinstance(observation, bytes) or not observation:
+            raise ValueError("soft observation must be non-empty bytes")
+        if len(observation) > self.max_observation_bytes:
+            raise ValueError("soft observation exceeds configured byte limit")
+        if self.remaining_observations == 0:
+            return False
+        accepted = self._decoder.add_soft_information(observation)
+        self.observations_forwarded += 1
+        self.bytes_forwarded += len(observation)
+        return accepted
+
+
+def create_soft_combiner(
+    decoder: object,
+    *,
+    max_observations: int,
+    max_observation_bytes: int = 65536,
+) -> BoundedSoftCombiner | None:
+    """Return a bounded adapter only when the decoder explicitly supports it."""
+    if type(max_observations) is not int or not 1 <= max_observations <= 1_000_000:
+        raise ValueError("max_observations must be an integer in [1, 1000000]")
+    if type(max_observation_bytes) is not int or not 1 <= max_observation_bytes <= 16 * 1024 * 1024:
+        raise ValueError("max_observation_bytes must be an integer in [1, 16777216]")
+    if getattr(decoder, "supports_soft_combining", False) is not True:
+        return None
+    if not callable(getattr(decoder, "add_soft_information", None)):
+        return None
+    return BoundedSoftCombiner(
+        decoder,  # type: ignore[arg-type]
+        max_observations=max_observations,
+        max_observation_bytes=max_observation_bytes,
+    )
