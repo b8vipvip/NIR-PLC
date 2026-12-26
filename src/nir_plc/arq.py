@@ -161,11 +161,7 @@ class SelectiveRepeatARQ:
                 if all(sequence in acknowledged for sequence in window_sequences):
                     break
 
-            missing = [
-                sequence
-                for sequence in window_sequences
-                if sequence not in acknowledged
-            ]
+            missing = [sequence for sequence in window_sequences if sequence not in acknowledged]
             if missing:
                 raise DeliveryError(
                     f"window delivery incomplete; unacknowledged sequences: {missing}"
