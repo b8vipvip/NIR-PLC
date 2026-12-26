@@ -23,9 +23,7 @@ def test_trace_rejects_invalid_header_and_noncontiguous_indices() -> None:
     with pytest.raises(ValueError, match="header"):
         TraceReplayChannel.from_jsonl('{"trace_version":2}\n')
     with pytest.raises(ValueError, match="contiguous"):
-        TraceReplayChannel.from_jsonl(
-            '{"trace_version":1}\n{"index":1,"outcome":"pass"}\n'
-        )
+        TraceReplayChannel.from_jsonl('{"trace_version":1}\n{"index":1,"outcome":"pass"}\n')
 
 
 def test_trace_rejects_invalid_corruption_event() -> None:
