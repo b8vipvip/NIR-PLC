@@ -28,9 +28,7 @@ def test_seeded_frame_round_trips_cover_payload_flags_and_sequence_space() -> No
 
 def test_seeded_single_bit_mutations_and_truncations_are_rejected() -> None:
     rng = random.Random(0xC2C32)
-    original = encode_frame(
-        Frame(sequence=0xFFFFFFFF, payload=rng.randbytes(512), flags=0xA5)
-    )
+    original = encode_frame(Frame(sequence=0xFFFFFFFF, payload=rng.randbytes(512), flags=0xA5))
 
     for _ in range(80):
         mutated = bytearray(original)
