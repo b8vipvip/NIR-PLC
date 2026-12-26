@@ -75,3 +75,14 @@ Publish the difference between PLC and optical reference. Do not call the result
 - Report both successful-throughput and deadline-success metrics.
 - Include raw machine-readable results and reproducible commands/configurations.
 - Document all excluded runs with reasons; never remove outliers without a declared statistical rule.
+
+
+## Deterministic randomized protocol regression
+
+The software CI suite includes seeded generated cases for:
+- Frame round-trips across sequence values, flags, and varied payload lengths.
+- Single-bit corruption and truncation rejection.
+- Fragment reassembly across randomized chunk sizes, ordering, duplicate delivery, message IDs, and session IDs.
+- FEC generation envelope round-trips.
+
+Seeds and iteration bounds are fixed in tests so failures are reproducible. These tests complement, but do not replace, later coverage-guided fuzzing and hardware-derived trace replay.

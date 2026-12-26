@@ -27,7 +27,7 @@ Use this checklist in implementation issues and pull requests. Check an item onl
 - [x] Reject cross-session fragments before reserving reassembly state; scope replay suppression to the receiver session.
 - [x] Reject stale FEC generation symbols before decoder delivery.
 - [x] Add malformed-frame, expiry, replay and resource-boundary unit tests.
-- [ ] Add fuzz and property-based tests.
+- [x] Add deterministic seeded randomized/property-style tests for frame round-trips, bit corruption, truncation, fragment permutations/duplicates, and generation envelopes; coverage is bounded and reproducible (no external property-testing dependency).
 
 ## Reliability and coding
 - [x] Define structural FEC encoder/decoder/strategy contracts with wire-ready symbol bytes.
