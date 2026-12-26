@@ -115,7 +115,11 @@ class TraceReplayChannel:
             return item
 
         header = parse_object(lines[0])
-        if header != {"trace_version": TRACE_VERSION}:
+        if (
+            set(header) != {"trace_version"}
+            or type(header["trace_version"]) is not int
+            or header["trace_version"] != TRACE_VERSION
+        ):
             raise ValueError("unsupported or malformed trace header")
         event_lines = lines[1:]
         if len(event_lines) > max_events:
