@@ -28,14 +28,15 @@ Work packages:
 3. Implement baseline selective ARQ with bounded retries and timeout.
 4. Integrate or prototype fountain coding (RaptorQ/LT) behind a common FEC interface.
 5. Implement trace format and burst-loss/impulsive-noise replay.
-6. Add benchmark harness for goodput, recovery probability, decode CPU/memory, latency, and overhead.
+6. Add benchmark harness for goodput, recovery probability, decode CPU/memory, latency, and overhead; retain every seed/outcome and report repeated-run distributions with deterministic confidence intervals.
 7. Add property-based and fuzz tests for malformed frames, decoder state, and loss/reordering.
 
 Acceptance:
 - Same seed and configuration produce reproducible results.
 - Baseline ARQ and rateless strategies can be compared on identical channel traces.
 - Decoder never emits data that fails integrity checks.
-- Reports include confidence intervals or repeated-run distributions, not only a best run.
+- Reports include confidence intervals and repeated-run distributions, not only a best run; failed/incomplete runs remain explicit.
+- Resource measurements distinguish process CPU time and Python traced allocations from total RSS or PHY performance.
 
 ## Milestone 2 — PLC PHY survey and Home-100 baseline
 
