@@ -63,9 +63,7 @@ def run_fountain_trial(
         except StopIteration:
             symbol = encoder.next_symbol()
 
-        symbol_payload = (
-            symbol.coefficient_mask.to_bytes(coefficient_bytes, "big") + symbol.payload
-        )
+        symbol_payload = symbol.coefficient_mask.to_bytes(coefficient_bytes, "big") + symbol.payload
         wire_frame = encode_frame(Frame(sequence=transmitted, payload=symbol_payload))
         transmitted += 1
         candidate = channel.transmit(wire_frame)
