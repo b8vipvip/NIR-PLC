@@ -1,0 +1,22 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/b8vipvip/NIR-PLC/blob/main/schemas/protocol-config.v1.schema.json",
+  "title": "NIR-PLC Protocol Configuration",
+  "description": "Versioned software protocol simulator and bounded transport configuration.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version"],
+  "properties": {
+    "schema_version": {"type": "integer", "const": 1},
+    "session_id": {"type": "integer", "minimum": 0, "maximum": 18446744073709551615, "default": 0},
+    "max_frame_payload": {"type": "integer", "minimum": 14, "maximum": 65535, "default": 65535},
+    "max_message_bytes": {"type": "integer", "minimum": 1, "default": 4194304},
+    "max_fragments": {"type": "integer", "minimum": 1, "maximum": 65535, "default": 4096},
+    "max_inflight_messages": {"type": "integer", "minimum": 1, "default": 32},
+    "max_buffered_bytes": {"type": "integer", "minimum": 1, "default": 16777216},
+    "max_completed_messages": {"type": "integer", "minimum": 1, "default": 1024},
+    "max_message_age_seconds": {"type": "number", "exclusiveMinimum": 0, "default": 30.0},
+    "max_retries": {"type": "integer", "minimum": 0, "default": 5},
+    "window_size": {"type": "integer", "minimum": 1, "maximum": 65535, "default": 16}
+  }
+}
