@@ -124,6 +124,21 @@ def test_add_expires_stale_messages_before_admitting_new_work() -> None:
     assert receiver.buffered_bytes == 1
 
 
+def test_duplicate_fragments_do_not_extend_message_deadline() -> None:
+    now = [10.0]
+    receiver = MessageReassembler(
+        max_message_age_seconds=3.0,
+        clock=lambda: now[0],
+    )
+    wire = _wire_fragments(51, b"abcdef", 3)
+    assert receiver.add(wire[0]) is None
+    now[0] = 12.0
+    assert receiver.add(wire[0]) is None
+    now[0] = 13.0
+    assert receiver.expire() == (51,)
+    assert receiver.buffered_bytes == 0
+
+
 def test_expiry_rejects_non_finite_time_and_invalid_timeout() -> None:
     receiver = MessageReassembler()
     with pytest.raises(ValueError, match="finite"):
