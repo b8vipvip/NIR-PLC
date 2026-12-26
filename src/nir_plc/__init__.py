@@ -4,7 +4,13 @@ The initial implementation is a software-only protocol and channel simulator.
 It does not control or connect to mains-powered hardware.
 """
 
-from nir_plc.arq import DeliveryError, DeliveryResult, StopAndWaitARQ
+from nir_plc.arq import (
+    DeliveryError,
+    DeliveryResult,
+    SelectiveRepeatARQ,
+    StopAndWaitARQ,
+    WindowDeliveryResult,
+)
 from nir_plc.channel import ChannelConfig, SimulatedChannel
 from nir_plc.fountain import XorFountainDecoder, XorFountainEncoder, XorSymbol
 from nir_plc.fountain_benchmark import FountainTrialResult, run_fountain_trial
@@ -19,11 +25,13 @@ __all__ = [
     "FountainTrialResult",
     "Frame",
     "FrameError",
+    "SelectiveRepeatARQ",
     "SimulatedChannel",
     "StopAndWaitARQ",
     "TraceEvent",
     "TraceReplayChannel",
     "TransferMetrics",
+    "WindowDeliveryResult",
     "XorFountainDecoder",
     "XorFountainEncoder",
     "XorSymbol",
