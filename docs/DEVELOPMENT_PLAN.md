@@ -9,7 +9,7 @@ This is the implementation roadmap tracked by the main progress issue. Work shou
 Work packages:
 1. Define glossary and measurement contract: PHY rate, link throughput, application goodput, one-way latency, RTT, jitter, availability, deadline miss, repair overhead.
 2. Define supported OS/runtime and repository layout after evaluating SDK/toolchain constraints.
-3. Add CI for formatting, static analysis, unit tests, type checks, dependency/security scanning where practical.
+3. Add CI for formatting, static analysis, unit tests, type checks, dependency/security scanning where practical; pin build/test tools and publish deterministic source/build provenance.
 4. Add versioned configuration and deterministic test seeds.
 5. Create architecture decision records (ADRs) for PHY selection, language/runtime, packet format, and reliability strategy.
 
@@ -17,6 +17,7 @@ Acceptance:
 - Clean checkout builds and runs tests.
 - Benchmark output has machine-readable JSON plus human-readable summary.
 - No performance claim lacks a reproducible test definition.
+- Each CI build publishes a manifest identifying its source revision and hashed inputs; bit-for-bit artifact reproducibility remains a separately tested gate.
 
 ## Milestone 1 — Channel simulator and coding baseline
 
