@@ -14,7 +14,9 @@ Use this checklist in implementation issues and pull requests. Check an item onl
 
 ## Protocol core
 - [x] Define initial versioned frame header and payload format.
-- [x] Add a 64-bit transport session identifier and bind each reassembler to one expected session; generation/sequence semantics remain open.
+- [x] Add a 64-bit transport session identifier and bind each reassembler to one expected session.
+- [x] Add a 32-bit FEC generation identifier to symbol envelopes and reject stale-generation symbols.
+- [x] Define/test StopAndWaitARQ unsigned 32-bit sequence wrap from 0xffffffff to 0.
 - [x] Implement bounded MTU-sized message fragmentation and out-of-order reassembly.
 - [x] Bound message size, fragment count, in-flight messages and aggregate reassembly memory.
 - [x] Implement frame CRC32 validation.
@@ -23,6 +25,7 @@ Use this checklist in implementation issues and pull requests. Check an item onl
 - [x] Expire incomplete assemblies after a configurable monotonic deadline and release all buffered memory.
 - [x] Ensure duplicate fragments do not refresh the assembly lifetime.
 - [x] Reject cross-session fragments before reserving reassembly state; scope replay suppression to the receiver session.
+- [x] Reject stale FEC generation symbols before decoder delivery.
 - [x] Add malformed-frame, expiry, replay and resource-boundary unit tests.
 - [ ] Add fuzz and property-based tests.
 
