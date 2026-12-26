@@ -1,0 +1,45 @@
+# NIR-PLC
+
+NIR-PLC is a research and engineering project for high-reliability, high-throughput bidirectional communication over existing power-line wiring.
+
+## Product vision
+
+The long-term objective is **fiber-class user experience over power lines**: high sustained useful throughput, full-duplex operation, low latency and jitter, strict end-to-end integrity, and predictable recovery under realistic channel variation.
+
+"Fiber-class" is a research target, not a demonstrated capability or a guarantee. The project must report measured application goodput, latency distributions, availability, retransmission/repair overhead, and energy/spectral constraints. PHY line rate must never be presented as application throughput.
+
+## First implementation scenario: Home-100
+
+The first physical validation scenario is a 100 m household power-line path with two symmetric endpoints. Tests must use appropriately certified, isolated PLC evaluation hardware and a safe test setup. No exposed mains coupling circuits, bypassing protective devices, or unsafe household wiring modifications are in scope.
+
+## Core engineering principles
+
+1. Measure the channel and establish a reproducible baseline before claiming improvements.
+2. Separate PHY capacity from link-layer throughput and application goodput.
+3. Keep PHY, link adaptation, reliability coding, transport, and application interfaces modular.
+4. Use mature PLC PHY implementations as baselines before attempting a custom PHY.
+5. Treat fountain/rateless coding, LDPC, incremental redundancy, and soft combining as hypotheses to benchmark, not guaranteed gains.
+6. Never deliver unverified data: CRC at appropriate framing layers and end-to-end cryptographic hashes are required.
+7. Report performance distributions and failure cases; do not hide outages behind unlimited retries.
+8. Keep electrical safety, EMC/regulatory compliance, coexistence, and thermal constraints as release gates.
+
+## Documentation
+
+- [Technical architecture and research plan](docs/TECHNICAL_ARCHITECTURE.md)
+- [Development roadmap](docs/DEVELOPMENT_PLAN.md)
+- [Development checklist](docs/DEVELOPMENT_CHECKLIST.md)
+- [Test and benchmark plan](docs/TEST_AND_BENCHMARK_PLAN.md)
+
+## Initial milestone sequence
+
+- M0: Requirements, threat/safety model, measurement definitions, repository/CI baseline.
+- M1: Software channel simulator and reproducible coding benchmarks.
+- M2: Mature PLC PHY evaluation and Home-100 baseline measurements.
+- M3: Reliability adaptation over a real PLC link.
+- M4: High-throughput PHY/MIMO/FPGA feasibility experiments.
+- M5: Integrated Home-100 prototype and independent repeatability validation.
+- M6: Scale-up feasibility study for longer wiring, branches, and multi-hop networks.
+
+## Status
+
+Research plan initialized. No optical-fiber-class performance has yet been demonstrated. All numerical targets in the roadmap are engineering gates to validate or revise with measured evidence.
