@@ -71,9 +71,7 @@ def build_provenance(source_root: Path, *, source_revision: str) -> dict[str, An
             "version": platform.python_version(),
             "implementation": platform.python_implementation(),
         },
-        "tool_versions": {
-            name: _distribution_version(name) for name in _TOOL_DISTRIBUTIONS
-        },
+        "tool_versions": {name: _distribution_version(name) for name in _TOOL_DISTRIBUTIONS},
         "file_sha256": file_digests,
     }
 
