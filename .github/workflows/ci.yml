@@ -30,10 +30,26 @@ jobs:
           python-version: ${{ matrix.python-version }}
           cache: pip
       - name: Install package and development tools
-        run: python -m pip install -e ".[dev]"
+        run: |
+          python -m pip install -r requirements-dev.txt
+          python -m pip install -e . --no-build-isolation
       - name: Ruff lint
         run: ruff check .
       - name: Ruff format check
         run: ruff format --check .
       - name: Unit tests
         run: pytest
+      - name: Generate and verify build provenance
+        env:
+          GITHUB_SHA: ${{ github.sha }}
+        run: |
+          python -m nir_plc.provenance --output build-provenance.json
+          python -m nir_plc.provenance --output /tmp/build-provenance-check.json
+          cmp build-provenance.json /tmp/build-provenance-check.json
+      - name: Upload build provenance
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-provenance-python-${{ matrix.python-version }}
+          path: build-provenance.json
+          if-no-files-found: error
+          retention-days: 30
