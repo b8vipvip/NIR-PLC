@@ -103,7 +103,6 @@ def test_report_rejects_empty_summary_identity() -> None:
         )
 
 
-
 def test_report_preserves_failed_run_seed_config_and_reason() -> None:
     failed = BenchmarkCase(
         name="lossy-seed-13",
