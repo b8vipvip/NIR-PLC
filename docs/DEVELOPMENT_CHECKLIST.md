@@ -1,11 +1,11 @@
 # NIR-PLC Development Checklist
 
-Use this checklist in implementation issues and pull requests. Check an item only when code, tests, and evidence are committed. CI is currently being rerun after a Ruff import-order fix; checked implementation items do not imply that the full CI gate has passed.
+Use this checklist in implementation issues and pull requests. Check an item only when code, tests, and evidence are committed. The merged software baseline passed Ruff lint, Ruff format, and pytest on Python 3.11 and 3.12; subsequent branch changes still require their own CI run.
 
 ## Repository and engineering foundation
 - [x] Record provisional Python software-baseline and hardware-neutral PHY decision in ADR 0001.
 - [x] Establish initial Python package layout and public module interfaces (provisional; hardware SDK review remains open).
-- [x] Add Ruff formatter/linter, pytest runner, and GitHub Actions CI workflow (latest CI pass still pending).
+- [x] Add Ruff formatter/linter, pytest runner, and GitHub Actions CI workflow (merged baseline passed Python 3.11/3.12).
 - [x] Pin pytest and Ruff development-tool versions.
 - [ ] Add full reproducible lockfile/build provenance.
 - [ ] Add configuration schema, versioning, and validation.
@@ -14,7 +14,7 @@ Use this checklist in implementation issues and pull requests. Check an item onl
 
 ## Protocol core
 - [x] Define initial versioned frame header and payload format.
-- [ ] Define endpoint/session/generation identifiers and sequence number rules.
+- [x] Add a 64-bit transport session identifier and bind each reassembler to one expected session; generation/sequence semantics remain open.
 - [x] Implement bounded MTU-sized message fragmentation and out-of-order reassembly.
 - [x] Bound message size, fragment count, in-flight messages and aggregate reassembly memory.
 - [x] Implement frame CRC32 validation.
@@ -22,6 +22,7 @@ Use this checklist in implementation issues and pull requests. Check an item onl
 - [x] Reject conflicting duplicate fragments and inconsistent fragment metadata.
 - [x] Expire incomplete assemblies after a configurable monotonic deadline and release all buffered memory.
 - [x] Ensure duplicate fragments do not refresh the assembly lifetime.
+- [x] Reject cross-session fragments before reserving reassembly state; scope replay suppression to the receiver session.
 - [x] Add malformed-frame, expiry, replay and resource-boundary unit tests.
 - [ ] Add fuzz and property-based tests.
 
