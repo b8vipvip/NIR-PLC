@@ -97,3 +97,13 @@ def test_stop_and_wait_retries_same_sequence_then_wraps_unsigned_32_bit() -> Non
     assert last_sequence.retransmissions == 1
     assert wrapped_sequence.sequence == 0
     assert wrapped_sequence.attempts == 1
+
+
+def test_trial_rejects_generation_id_outside_unsigned_32_bit_range() -> None:
+    with pytest.raises(ValueError, match="unsigned 32-bit"):
+        run_fountain_trial(
+            (b"alpha",),
+            SimulatedChannel(seed=1),
+            max_symbols=2,
+            generation_id=1 << 32,
+        )
