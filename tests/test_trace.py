@@ -36,7 +36,6 @@ def test_trace_rejects_invalid_corruption_event() -> None:
         channel.transmit(b"x")
 
 
-
 def test_trace_replay_checkpoint_resumes_only_matching_trace() -> None:
     original = TraceReplayChannel(
         (
