@@ -152,6 +152,8 @@ class XorFountainDecoder:
             raise ValueError("unsupported decoder checkpoint version")
         if type(source_count) is not int or type(block_size) is not int:
             raise ValueError("checkpoint dimensions must be integers")
+        if not 1 <= source_count <= 65535 or not 1 <= block_size <= 1024 * 1024:
+            raise ValueError("checkpoint dimensions exceed supported bounds")
         decoder = cls(source_count, block_size)
         if not isinstance(basis, list) or len(basis) > source_count:
             raise ValueError("checkpoint basis must be a bounded list")
