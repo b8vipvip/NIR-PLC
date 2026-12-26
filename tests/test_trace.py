@@ -84,7 +84,7 @@ def test_trace_checkpoint_restore_is_transactional_and_strict() -> None:
         '{"trace_version":1}\n{"index":0,"outcome":"pass","extra":1}\n',
         '{"trace_version":1}\n{"index":0,"outcome":"corrupt","byte_index":0}\n',
         '{"trace_version":1}\n{"index":0,"outcome":"pass","byte_index":0,"bit_index":0}\n',
-        '{"trace_version":1}\n{"index":0,"outcome":"pass","x":NaN}\n',
+        '{"trace_version":1}\n{"index":NaN,"outcome":"pass"}\n',
         '[]\n',
     ],
 )
