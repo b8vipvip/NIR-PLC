@@ -85,7 +85,7 @@ def test_trace_checkpoint_restore_is_transactional_and_strict() -> None:
         '{"trace_version":1}\n{"index":0,"outcome":"corrupt","byte_index":0}\n',
         '{"trace_version":1}\n{"index":0,"outcome":"pass","byte_index":0,"bit_index":0}\n',
         '{"trace_version":1}\n{"index":NaN,"outcome":"pass"}\n',
-        '[]\n',
+        "[]\n",
     ],
 )
 def test_trace_parser_rejects_duplicate_keys_non_finite_and_invalid_schema(content) -> None:
@@ -94,11 +94,7 @@ def test_trace_parser_rejects_duplicate_keys_non_finite_and_invalid_schema(conte
 
 
 def test_trace_parser_enforces_byte_and_event_limits() -> None:
-    content = (
-        '{"trace_version":1}\n'
-        '{"index":0,"outcome":"pass"}\n'
-        '{"index":1,"outcome":"drop"}\n'
-    )
+    content = '{"trace_version":1}\n{"index":0,"outcome":"pass"}\n{"index":1,"outcome":"drop"}\n'
     with pytest.raises(ValueError, match="byte limit"):
         TraceReplayChannel.from_jsonl(content, max_bytes=10)
     with pytest.raises(ValueError, match="event limit"):
