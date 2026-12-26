@@ -30,6 +30,8 @@ def test_repeated_run_summary_reports_distributions_and_seeded_interval() -> Non
 
     assert first == second
     assert first.run_count == 3
+    assert first.successful_run_count == 3
+    assert first.failed_run_count == 0
     assert first.goodput_bps.sample_count == 3
     assert first.goodput_bps.minimum == 1000.0
     assert first.goodput_bps.maximum == 4000.0
@@ -73,3 +75,27 @@ def test_distribution_rejects_empty_negative_and_non_finite_samples() -> None:
         summarize_samples((1.0, float("inf")))
     with pytest.raises(ValueError):
         summarize_repeated_runs(())
+
+
+
+def test_repeated_run_summary_counts_failed_and_incomplete_runs() -> None:
+    summary = summarize_repeated_runs(
+        (_metrics(900, 1.0, (1.0, 2.0)), None, _metrics(700, 2.0, (3.0, 4.0))),
+        seed=9,
+        bootstrap_resamples=100,
+    )
+
+    assert summary.run_count == 3
+    assert summary.successful_run_count == 2
+    assert summary.failed_run_count == 1
+    assert summary.goodput_bps is not None
+
+
+def test_all_failed_runs_are_explicit_without_fabricated_metrics() -> None:
+    summary = summarize_repeated_runs((None, None))
+
+    assert summary.run_count == 2
+    assert summary.successful_run_count == 0
+    assert summary.failed_run_count == 2
+    assert summary.goodput_bps is None
+    assert summary.goodput_mean_ci95 is None
