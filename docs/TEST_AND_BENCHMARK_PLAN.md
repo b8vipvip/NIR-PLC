@@ -150,3 +150,13 @@ This validates repeatability within the same runner/Python environment only. It 
 - Validate exact schema/version, IDs, fragment counts/indexes, canonical hex payloads, aggregate message/buffer/in-flight/cache limits, and remaining TTL before committing any state.
 - Exercise JSON serialization round-trips, continuation to exact message bytes, duplicate suppression, completion replay suppression, TTL expiry after restart, and transactional rejection of malformed/oversized state.
 - Persisted state is untrusted input; use JSON-compatible primitives only and never pickle or executable deserialization.
+
+
+## Strict trace import and replay-resume regression
+
+- Preserve JSONL trace version 1 while requiring exact header/event fields and contiguous integer indexes (booleans are not integers for protocol metadata).
+- Reject duplicate JSON object keys, non-finite JSON constants, unknown fields, malformed corruption metadata, and non-object lines.
+- Enforce configurable maximum UTF-8 input bytes and event count before allocating the event list.
+- Replay checkpoints contain a version, canonical trace SHA-256 digest, and cursor position. Restore validates all fields and exact trace identity before changing the cursor.
+- Exercise resume from a JSON checkpoint, rejection of cross-trace checkpoints, malformed positions/versions, byte/event ceilings, duplicate keys, non-finite metadata, and transactional corruption validation.
+- An out-of-range corruption event must not advance the replay cursor, allowing the caller to retry with a compatible packet or reject the trace without losing position.

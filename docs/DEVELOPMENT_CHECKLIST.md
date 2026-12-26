@@ -53,6 +53,7 @@ Use this checklist in implementation issues and pull requests. Check an item onl
 - [x] Add seeded Gilbert–Elliott correlated-loss and bounded impulsive-noise packet models; measured hardware traces remain open.
 - [x] Add explicit packet-level frequency-selective/time-varying attenuation abstraction; waveform calibration and measured PLC channel response remain open.
 - [x] Implement deterministic packet outcome trace replay.
+- [x] Enforce strict, byte/event-bounded JSONL trace import and trace-digest-bound replay checkpoint/restore.
 - [x] Publish simulator assumptions and limitations in module documentation.
 
 ## PHY integration

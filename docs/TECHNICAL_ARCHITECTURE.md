@@ -157,3 +157,8 @@ Incremental redundancy is exposed through an optional decoder capability. A deco
 ## Transport restart and checkpoint safety
 
 The message reassembler can checkpoint incomplete assemblies and the bounded completed-ID replay cache as JSON-compatible primitives. A checkpoint records remaining assembly TTL, not a monotonic timestamp. Restore rebases that remaining duration onto the new process's monotonic clock and uses the newly constructed receiver's session and resource limits. Restore is transactional: all fields, payload encodings, fragment indexes, TTLs, and aggregate resource limits are validated before state mutation. Checkpoints are untrusted data and are never deserialized as executable objects.
+
+
+## Trace import and replay-resume boundary
+
+Trace version 1 remains a JSONL packet-outcome format. The parser requires exact schemas, rejects duplicate keys and non-finite JSON values, and bounds UTF-8 input bytes and event count before event construction. A replay checkpoint stores only the version, canonical trace digest, and cursor. Restore requires the same trace digest and validates the cursor transactionally. Packet-level traces are not waveform captures; they cannot substantiate physical PLC channel claims.
