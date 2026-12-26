@@ -53,6 +53,9 @@ def run_fountain_trial(
     """
     if not blocks:
         raise ValueError("blocks cannot be empty")
+    block_size = len(blocks[0])
+    if block_size == 0 or any(len(block) != block_size for block in blocks):
+        raise ValueError("source blocks must have the same non-zero length")
     if max_symbols < 1:
         raise ValueError("max_symbols must be positive")
 
