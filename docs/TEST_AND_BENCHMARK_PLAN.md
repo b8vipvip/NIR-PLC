@@ -114,3 +114,14 @@ Seeds and iteration bounds are fixed in tests so failures are reproducible. Thes
 - The manifest excludes timestamps, absolute paths, and environment secrets; CI regenerates it twice and byte-compares the JSON before upload.
 - The checked-in requirements files pin the direct project tools; they are not a complete transitive, platform-specific dependency lock.
 - Provenance makes inputs traceable but does not prove bit-for-bit reproducible wheel artifacts. That requires separate clean-build hash comparison.
+
+
+## Clean wheel reproducibility gate
+
+For each supported Python CI job:
+- Create two independent source archives from the exact checked-out revision.
+- Build each wheel in a separate clean source/output directory using pinned setuptools/wheel versions and a fixed `SOURCE_DATE_EPOCH`.
+- Compare SHA-256 digests and fail CI on any difference.
+- Upload the matching digest as a separate artifact.
+
+This validates repeatability within the same runner/Python environment only. It does not establish cross-Python, cross-platform, transitive dependency lock, or future toolchain reproducibility.
