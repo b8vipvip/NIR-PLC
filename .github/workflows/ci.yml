@@ -44,6 +44,7 @@ jobs:
           SOURCE_DATE_EPOCH: "315532800"
           GITHUB_SHA: ${{ github.sha }}
         run: |
+          set -euo pipefail
           mkdir -p /tmp/nir-plc-source-a /tmp/nir-plc-source-b
           mkdir -p /tmp/nir-plc-wheel-a /tmp/nir-plc-wheel-b
           git archive "$GITHUB_SHA" | tar -x -C /tmp/nir-plc-source-a
@@ -52,11 +53,11 @@ jobs:
           python -m pip wheel --no-deps --no-build-isolation --wheel-dir /tmp/nir-plc-wheel-b /tmp/nir-plc-source-b
           WHEEL_A=$(find /tmp/nir-plc-wheel-a -maxdepth 1 -name '*.whl' -print -quit)
           WHEEL_B=$(find /tmp/nir-plc-wheel-b -maxdepth 1 -name '*.whl' -print -quit)
+          test -n "$WHEEL_A" && test -n "$WHEEL_B"
           HASH_A=$(sha256sum "$WHEEL_A" | cut -d' ' -f1)
           HASH_B=$(sha256sum "$WHEEL_B" | cut -d' ' -f1)
-          test -n "$WHEEL_A" && test -n "$WHEEL_B"
           test "$HASH_A" = "$HASH_B"
-          printf '%s  %s\\n' "$HASH_A" "$(basename "$WHEEL_A")" > wheel-reproducibility.txt
+          printf '%s  %s\n' "$HASH_A" "$(basename "$WHEEL_A")" > wheel-reproducibility.txt
       - name: Upload wheel reproducibility result
         uses: actions/upload-artifact@v4
         with:
