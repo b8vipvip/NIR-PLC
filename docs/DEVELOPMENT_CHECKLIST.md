@@ -7,7 +7,9 @@ Use this checklist in implementation issues and pull requests. Check an item onl
 - [x] Establish initial Python package layout and public module interfaces (provisional; hardware SDK review remains open).
 - [x] Add Ruff formatter/linter, pytest runner, and GitHub Actions CI workflow (merged baseline passed Python 3.11/3.12).
 - [x] Pin pytest and Ruff development-tool versions.
-- [ ] Add full reproducible lockfile/build provenance.
+- [x] Pin the PEP 517 setuptools backend and checked-in build/development tool requirements.
+- [x] Generate deterministic source/config SHA-256 provenance and upload it from CI.
+- [ ] Add a complete transitive dependency lock across supported platforms; current requirements files pin project build/test tools only.
 - [x] Add strict versioned ProtocolConfig parsing, JSON Schema v1, deterministic serialization, and validated reassembler/ARQ factories.
 - [x] Add structured JSON event logging with recursive sensitive-key, token-pattern, and payload redaction.
 - [x] Add versioned JSON benchmark report with per-run seed/configuration, repeated-run distributions, deterministic bootstrap confidence intervals, and resource provenance.
