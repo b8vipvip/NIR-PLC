@@ -119,13 +119,16 @@ class MessageReassembler:
         max_frame_payload: int = DEFAULT_MAX_PAYLOAD,
         clock: Callable[[], float] = monotonic,
     ) -> None:
-        if min(
-            max_message_bytes,
-            max_fragments,
-            max_inflight_messages,
-            max_buffered_bytes,
-            max_completed_messages,
-        ) < 1:
+        if (
+            min(
+                max_message_bytes,
+                max_fragments,
+                max_inflight_messages,
+                max_buffered_bytes,
+                max_completed_messages,
+            )
+            < 1
+        ):
             raise ValueError("reassembly limits must be positive")
         if max_fragments > MAX_FRAGMENT_COUNT:
             raise ValueError("max_fragments exceeds protocol limit")
