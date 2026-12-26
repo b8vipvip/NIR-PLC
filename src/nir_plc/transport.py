@@ -173,6 +173,10 @@ class MessageReassembler:
     def inflight_messages(self) -> int:
         return len(self._assemblies)
 
+    @property
+    def max_completed_messages(self) -> int:
+        return self._max_completed_messages
+
     def discard(self, message_id: int) -> bool:
         """Discard an incomplete message and release its buffered memory."""
         assembly = self._assemblies.pop(message_id, None)
